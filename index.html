@@ -101,7 +101,7 @@ function startQr(prefix=''){
   const id=name=>prefix?({signqr:'screenqr',qrCountdown:'screenQrCountdown',signurl:'screenSignurl',copySignUrl:'screenCopySignUrl'}[name]||name):name;
   const renew=async()=>{
     try{
-      const data=await api('token');
+      const data=await adminApi('token');
       const url=location.origin+location.pathname+'?view=sign&token='+encodeURIComponent(data.token);
       $(id('signurl')).textContent=url;
       const node=$(id('signqr'));node.replaceChildren();
