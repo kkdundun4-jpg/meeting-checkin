@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>会议签到系统</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10152e;color:#f6f1ff;font-family:system-ui,"Microsoft YaHei",sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 20% 10%,#33325c,transparent 48%),radial-gradient(ellipse at 85% 90%,#242e56,transparent 50%)}main{max-width:1100px;margin:auto;padding:28px 18px}h1{font-size:clamp(34px,6vw,68px);margin:8px 0;color:#e9ddff;letter-spacing:.12em}h2{margin-top:0}p{color:#bfc8e8}button,input{font:inherit;border-radius:12px;padding:12px 15px}button{background:#c9b8ff;color:#211c40;border:0;cursor:pointer;font-weight:600}button:disabled{opacity:.55;cursor:wait}input{width:100%;background:#202746;color:white;border:1px solid #62698a;margin:5px 0 12px}label{display:block;color:#c9cfea;font-size:14px;margin-top:8px}a{color:#c9b8ff}.panel{max-width:620px;margin:5vh auto;padding:24px;background:#1b2241;border-radius:20px}.hidden{display:none!important}.muted{color:#aab4d4;font-size:13px}.center{text-align:center}.count{font-size:clamp(26px,5vw,42px);color:#dfd1ff;font-weight:700}.wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:20px 0}.star{background:#222a49;border:1px solid #384364;border-radius:14px;text-align:center;padding:10px 4px;min-height:65px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;color:#8791b4}.lit{color:white;background:#30385f;border-color:#877ab6}.spark{color:#d3c1ff;font-size:20px}.bar{height:9px;background:#343d61;border-radius:20px;overflow:hidden;margin:10px 0}.bar>i{display:block;height:100%;background:#6cc6a4;width:0}.qrbox{background:#fff;color:#222;border-radius:18px;padding:18px;text-align:center;margin:18px auto;max-width:320px}.qrbox h3{color:#222;margin:0}.qrbox img{width:230px;height:230px;display:block;margin:12px auto}.qrurl{font-size:11px;color:#555;word-break:break-all}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.card{background:#222a49;border:1px solid #384364;border-radius:14px;padding:14px;margin:10px 0}.danger{background:#ffcccc;color:#541d2b}.secondary{background:#343d61;color:#f5f1ff}.status{min-height:22px;color:#c9d8ff}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.actions button{flex:1}.history-item{display:flex;justify-content:space-between;gap:12px;align-items:center}.history-item span{font-size:13px;color:#c4cbe4}@media(max-width:600px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="panel hidden">
+<h1>会议签到</h1><p>请选择入口</p>
+<div class="actions"><a href="?view=sign">手机签到</a><a href="?view=screen">签到大屏</a><a href="?view=admin">工作人员管理</a><a href="?view=offline">离线演示</a></div>
+<p class="muted">签到网址长期固定；每场会议使用独立名单和动态二维码。</p>
+</section>
+
+<section id="sign" class="panel hidden">
+<h1>会议签到</h1><p id="signMeeting">正在验证签到二维码…</p>
+<form id="signForm"><label for="name">姓名</label><input id="name" maxlength="30" required autocomplete="name" placeholder="请输入姓名"><label for="className">班级（选填）</label><input id="className" maxlength="30" placeholder="请输入班级"><button id="signButton" style="width:100%">确认签到</button></form>
+<p id="signMsg" class="status" role="status"></p>
+</section>
+
+<section id="screen" class="hidden">
+<header class="center"><h1 id="screenTitle">会议签到</h1><p id="screenMeeting">正在加载会议…</p><div class="count" id="count">0 / 0</div><div class="bar"><i id="progress"></i></div><p id="screenStatus" class="muted">实时同步</p></header>
+<div id="wall" class="wall"></div>
+</section>
+
+<section id="admin" class="panel hidden">
+<h2>工作人员管理</h2>
+<div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div></div>
+<div class="qrbox"><h3>手机动态签到二维码</h3><img id="signqr" alt="动态会议签到二维码"><p id="qrCountdown" class="qrurl">正在生成二维码…</p><p id="signurl" class="qrurl"></p><button id="copySignUrl">复制当前签到链接</button><p class="qrurl">二维码每30秒自动刷新，单张二维码有效期35秒。</p></div>
+<div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
+<div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
+<div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
+<div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="exportCurrent">导出本场 CSV</button><button id="loadHistory" class="secondary">查看历史会议</button></div><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
+<p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
+</section>
+
+<section id="offline" class="panel hidden"><h2>离线演示</h2><p>离线演示只保存在当前浏览器，不会同步到云端。</p><input id="offlineName" placeholder="姓名"><button id="offlineAdd">离线补签</button><button id="offlineExport">导出离线名单</button><div id="offlineList"></div></section>
+</main>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cfg=window.CONFIG||{};
+const params=new URLSearchParams(location.search);
+const view=params.get('view')||'home';
+const apiUrl=(cfg.url||'').replace(/\/$/,'')+'/functions/v1/meeting-api';
+let adminPassword='';
+let currentMeeting=null;
+let qrTimer=null,qrRefreshTimer=null,qrExpiresAt=0;
+const offlineKey='meeting-offline-v1';
+
+async function api(action,data={}){
+  if(!cfg.url||!cfg.key)throw Error('云端配置缺失，请检查 config.js');
+  const r=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.key,'Authorization':'Bearer '+cfg.key},body:JSON.stringify({action,...data})});
+  const body=await r.json().catch(()=>({error:'服务器返回格式错误'}));
+  if(!r.ok)throw Error(body.error||'请求失败');
+  return body;
+}
+async function adminApi(action,data={}){
+  if(!adminPassword){adminPassword=prompt('请输入管理员口令')||'';}
+  if(!adminPassword)throw Error('已取消操作');
+  try{return await api(action,{...data,password:adminPassword});}
+  catch(e){if(e.message.includes('口令'))adminPassword='';throw e;}
+}
+function setMsg(id,msg){$(id).textContent=msg||'';}
+function csv(rows,filename){
+  const esc=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
+  const content='\ufeff姓名,班级,签到时间\r\n'+rows.map(x=>[x.name,x.class,x.created_at].map(esc).join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderWall(rows){const wall=$('wall');wall.replaceChildren();const total=Math.max(33,rows.length);for(let i=0;i<total;i++){const d=document.createElement('div');d.className='star'+(rows[i]?' lit':'');const s=document.createElement('span');s.className='spark';s.textContent=rows[i]?'✦':'☆';d.append(s);if(rows[i]){const t=document.createElement('span');t.textContent=rows[i].name;d.append(t);}wall.append(d);}}
+async function refreshScreen(){
+  try{
+    const [status,rows]=await Promise.all([fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_status',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()),fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json())]);
+    const m=Array.isArray(status)?status[0]:null;const list=Array.isArray(rows)?rows:[];
+    if(!m){$('screenMeeting').textContent='当前没有进行中的会议';$('count').textContent='0 / 0';renderWall([]);return;}
+    const pct=Math.min(100,Math.round(Number(m.signed_count)/Math.max(1,Number(m.expected_count))*100));
+    $('screenTitle').textContent=m.title;$('screenMeeting').textContent='签到进度';$('count').textContent=m.signed_count+' / '+m.expected_count+ (Number(m.signed_count)>=Number(m.expected_count)?' · 全员到齐 ✨':'');$('progress').style.width=pct+'%';$('screenStatus').textContent='实时同步 · 每3秒刷新';renderWall(list);
+  }catch(e){$('screenStatus').textContent=e.message||'连接失败';}
+}
+async function refreshAdmin(){
+  try{
+    const [s,r]=await Promise.all([
+      fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_status',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json()),
+      fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json())
+    ]);
+    const m=Array.isArray(s)?s[0]:null;currentMeeting=m;
+    if(!m){$('adminMeeting').textContent='当前没有进行中的会议';$('adminCount').textContent='0 / 0';return;}
+    $('adminMeeting').textContent=m.title;$('adminCount').textContent=m.signed_count+' / '+m.expected_count;
+    const pct=Math.min(100,Math.round(Number(m.signed_count)/Math.max(1,Number(m.expected_count))*100));$('adminProgress').style.width=pct+'%';
+    $('newCount').value=m.expected_count;
+  }catch(e){$('adminMeeting').textContent=e.message;}
+}
+function startQr(){
+  async function renew(){
+    try{
+      const data=await api('token');
+      const url=location.origin+location.pathname+'?view=sign&token='+encodeURIComponent(data.token);
+      $('signurl').textContent=url;
+      $('signqr').src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(url)+'&t='+Date.now();
+      $('copySignUrl').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('copySignUrl').textContent='复制成功';setTimeout(()=>$('copySignUrl').textContent='复制当前签到链接',1800);}catch{$('signurl').textContent=url;}};
+      qrExpiresAt=Date.now()+data.expires_in*1000;
+    }catch(e){$('qrCountdown').textContent=e.message;}
+  }
+  renew();qrRefreshTimer=setInterval(renew,30000);
+  qrTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((qrExpiresAt-Date.now())/1000));$('qrCountdown').textContent=left>0?'当前二维码剩余有效时间：'+left+'秒':'二维码正在更新…';},1000);
+}
+async function loadHistory(){
+  try{
+    const data=await adminApi('history');const box=$('historyList');box.replaceChildren();
+    for(const m of data.meetings||[]){
+      const card=document.createElement('div');card.className='card history-item';
+      const info=document.createElement('div');const title=document.createElement('strong');title.textContent=m.title+(m.is_active?'（进行中）':'（已归档）');const sub=document.createElement('div');sub.className='muted';sub.textContent=m.signed_count+' / '+m.expected_count+' 人 · '+new Date(m.created_at).toLocaleString();info.append(title,sub);
+      const btn=document.createElement('button');btn.textContent='导出名单';btn.onclick=async()=>{try{const d=await adminApi('history_detail',{meeting_id:m.id});csv(d.checkins||[],m.title+'-签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
+      card.append(info,btn);box.append(card);
+    }
+    if(!data.meetings?.length)box.textContent='暂无历史会议';setMsg('historyMsg','');
+  }catch(e){setMsg('historyMsg',e.message);}
+}
+
+if(view==='sign'){
+  $('sign').classList.remove('hidden');
+  const token=params.get('token');
+  if(!token){$('signMeeting').textContent='请扫描工作人员页面上的最新二维码';$('signForm').classList.add('hidden');}
+  else $('signMeeting').textContent='二维码有效期有限，请尽快完成签到。';
+  $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
+}else if(view==='screen'){
+  $('screen').classList.remove('hidden');refreshScreen();setInterval(refreshScreen,3000);
+}else if(view==='admin'){
+  $('admin').classList.remove('hidden');refreshAdmin();startQr();setInterval(refreshAdmin,5000);
+  $('createMeeting').onclick=async()=>{const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value);if(!title){setMsg('createMsg','请填写会议名称');return;}if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;try{const r=await adminApi('create_meeting',{title,expected_count});setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';await refreshAdmin();}catch(e){setMsg('createMsg',e.message);}};
+  $('saveCount').onclick=async()=>{try{await adminApi('set_count',{expected_count:Number($('newCount').value)});setMsg('countMsg','应到人数已更新');refreshAdmin();}catch(e){setMsg('countMsg',e.message);}};
+  $('adminSign').onclick=async()=>{try{const r=await adminApi('admin_sign',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.status==='duplicate'?'该人员已签到':'补签成功');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
+  $('adminRemove').onclick=async()=>{if(!confirm('确定撤销当前会议中该姓名的签到吗？'))return;try{const r=await adminApi('admin_remove',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.deletedCount?'已撤销签到':'没有找到匹配记录');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
+  $('exportCurrent').onclick=async()=>{try{const r=await fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'});const rows=await r.json();csv((rows||[]).map(x=>({...x,class:''})),'本场会议签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
+  $('loadHistory').onclick=loadHistory;
+}else if(view==='offline'){
+  $('offline').classList.remove('hidden');const get=()=>{try{return JSON.parse(localStorage.getItem(offlineKey)||'[]')}catch{return[]}};const draw=()=>{$('offlineList').textContent=get().map(x=>x.name).join('、');};
+  $('offlineAdd').onclick=()=>{const n=$('offlineName').value.trim();if(!n)return;const a=get();if(a.some(x=>x.name===n))return; a.unshift({name:n,created_at:new Date().toISOString()});localStorage.setItem(offlineKey,JSON.stringify(a));$('offlineName').value='';draw();};
+  $('offlineExport').onclick=()=>csv(get().map(x=>({...x,class:''})),'离线签到名单.csv');draw();
+}else{$('home').classList.remove('hidden');}
+</script>
+</body>
+</html>
