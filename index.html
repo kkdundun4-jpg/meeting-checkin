@@ -24,13 +24,14 @@
 
 <section id="screen" class="hidden">
 <header class="center"><h1 id="screenTitle">会议签到</h1><p id="screenMeeting">正在加载会议…</p><div class="count" id="count">0 / 0</div><div class="bar"><i id="progress"></i></div><p id="screenStatus" class="muted">实时同步</p></header>
+<div class="qrbox"><h3>扫码签到</h3><div id="screenqr"></div><p id="screenQrCountdown" class="qrurl">正在生成二维码…</p><p id="screenSignurl" class="qrurl"></p><button id="screenCopySignUrl">复制当前签到链接</button></div>
 <div id="wall" class="wall"></div>
 </section>
 
 <section id="admin" class="panel hidden">
 <h2>工作人员管理</h2>
 <div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div></div>
-<div class="qrbox"><h3>手机动态签到二维码</h3><img id="signqr" alt="动态会议签到二维码"><p id="qrCountdown" class="qrurl">正在生成二维码…</p><p id="signurl" class="qrurl"></p><button id="copySignUrl">复制当前签到链接</button><p class="qrurl">二维码每30秒自动刷新，单张二维码有效期35秒。</p></div>
+<div class="qrbox"><h3>手机动态签到二维码</h3><div id="signqr"></div><p id="qrCountdown" class="qrurl">正在生成二维码…</p><p id="signurl" class="qrurl"></p><button id="copySignUrl">复制当前签到链接</button><p class="qrurl">二维码每30秒自动刷新，单张二维码有效期35秒。</p></div>
 <div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
 <div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
@@ -41,6 +42,7 @@
 <section id="offline" class="panel hidden"><h2>离线演示</h2><p>离线演示只保存在当前浏览器，不会同步到云端。</p><input id="offlineName" placeholder="姓名"><button id="offlineAdd">离线补签</button><button id="offlineExport">导出离线名单</button><div id="offlineList"></div></section>
 </main>
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -72,14 +74,14 @@ function csv(rows,filename){
   const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function renderWall(rows){const wall=$('wall');wall.replaceChildren();const total=Math.max(33,rows.length);for(let i=0;i<total;i++){const d=document.createElement('div');d.className='star'+(rows[i]?' lit':'');const s=document.createElement('span');s.className='spark';s.textContent=rows[i]?'✦':'☆';d.append(s);if(rows[i]){const t=document.createElement('span');t.textContent=rows[i].name;d.append(t);}wall.append(d);}}
+function renderWall(rows,expected=0){const wall=$('wall');wall.replaceChildren();const total=Math.max(Number(expected)||0,rows.length);for(let i=0;i<total;i++){const d=document.createElement('div');d.className='star'+(rows[i]?' lit':'');const s=document.createElement('span');s.className='spark';s.textContent=rows[i]?'✦':'☆';d.append(s);if(rows[i]){const t=document.createElement('span');t.textContent=rows[i].name;d.append(t);}wall.append(d);}}
 async function refreshScreen(){
   try{
     const [status,rows]=await Promise.all([fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_status',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()),fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json())]);
     const m=Array.isArray(status)?status[0]:null;const list=Array.isArray(rows)?rows:[];
-    if(!m){$('screenMeeting').textContent='当前没有进行中的会议';$('count').textContent='0 / 0';renderWall([]);return;}
+    if(!m){$('screenMeeting').textContent='当前没有进行中的会议';$('count').textContent='0 / 0';renderWall([],0);return;}
     const pct=Math.min(100,Math.round(Number(m.signed_count)/Math.max(1,Number(m.expected_count))*100));
-    $('screenTitle').textContent=m.title;$('screenMeeting').textContent='签到进度';$('count').textContent=m.signed_count+' / '+m.expected_count+ (Number(m.signed_count)>=Number(m.expected_count)?' · 全员到齐 ✨':'');$('progress').style.width=pct+'%';$('screenStatus').textContent='实时同步 · 每3秒刷新';renderWall(list);
+    $('screenTitle').textContent=m.title;$('screenMeeting').textContent='签到进度';$('count').textContent=m.signed_count+' / '+m.expected_count+ (Number(m.signed_count)>=Number(m.expected_count)?' · 全员到齐 ✨':'');$('progress').style.width=pct+'%';$('screenStatus').textContent='实时同步 · 每3秒刷新';renderWall(list,m.expected_count);
   }catch(e){$('screenStatus').textContent=e.message||'连接失败';}
 }
 async function refreshAdmin(){
@@ -95,19 +97,23 @@ async function refreshAdmin(){
     $('newCount').value=m.expected_count;
   }catch(e){$('adminMeeting').textContent=e.message;}
 }
-function startQr(){
-  async function renew(){
+function startQr(prefix=''){
+  const id=name=>prefix?({signqr:'screenqr',qrCountdown:'screenQrCountdown',signurl:'screenSignurl',copySignUrl:'screenCopySignUrl'}[name]||name):name;
+  const renew=async()=>{
     try{
       const data=await api('token');
       const url=location.origin+location.pathname+'?view=sign&token='+encodeURIComponent(data.token);
-      $('signurl').textContent=url;
-      $('signqr').src='https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(url)+'&t='+Date.now();
-      $('copySignUrl').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('copySignUrl').textContent='复制成功';setTimeout(()=>$('copySignUrl').textContent='复制当前签到链接',1800);}catch{$('signurl').textContent=url;}};
+      $(id('signurl')).textContent=url;
+      const node=$(id('signqr'));node.replaceChildren();
+      if(!window.QRCode)throw Error('二维码组件加载失败，请刷新页面');
+      new QRCode(node,{text:url,width:230,height:230,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      $(id('copySignUrl')).onclick=async()=>{try{await navigator.clipboard.writeText(url);$(id('copySignUrl')).textContent='复制成功';setTimeout(()=>$(id('copySignUrl')).textContent='复制当前签到链接',1800);}catch{$(id('signurl')).textContent=url;}};
       qrExpiresAt=Date.now()+data.expires_in*1000;
-    }catch(e){$('qrCountdown').textContent=e.message;}
-  }
+    }catch(e){$(id('qrCountdown')).textContent=e.message;}
+  };
   renew();qrRefreshTimer=setInterval(renew,30000);
-  qrTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((qrExpiresAt-Date.now())/1000));$('qrCountdown').textContent=left>0?'当前二维码剩余有效时间：'+left+'秒':'二维码正在更新…';},1000);
+  qrTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((qrExpiresAt-Date.now())/1000));$(id('qrCountdown')).textContent=left>0?'当前二维码剩余有效时间：'+left+'秒':'二维码正在更新…';},1000);
+  return renew;
 }
 async function loadHistory(){
   try{
@@ -129,14 +135,14 @@ if(view==='sign'){
   else $('signMeeting').textContent='二维码有效期有限，请尽快完成签到。';
   $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
 }else if(view==='screen'){
-  $('screen').classList.remove('hidden');refreshScreen();setInterval(refreshScreen,3000);
+  $('screen').classList.remove('hidden');refreshScreen();startQr('screen');setInterval(refreshScreen,3000);
 }else if(view==='admin'){
-  $('admin').classList.remove('hidden');refreshAdmin();startQr();setInterval(refreshAdmin,5000);
-  $('createMeeting').onclick=async()=>{const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value);if(!title){setMsg('createMsg','请填写会议名称');return;}if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;try{const r=await adminApi('create_meeting',{title,expected_count});setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';await refreshAdmin();}catch(e){setMsg('createMsg',e.message);}};
+  $('admin').classList.remove('hidden');refreshAdmin();const renewQr=startQr();setInterval(refreshAdmin,5000);
+  $('createMeeting').onclick=async()=>{const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value);if(!title){setMsg('createMsg','请填写会议名称');return;}if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;try{const r=await adminApi('create_meeting',{title,expected_count});setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';await refreshAdmin();if(typeof renewQr==='function')await renewQr();}catch(e){setMsg('createMsg',e.message);}};
   $('saveCount').onclick=async()=>{try{await adminApi('set_count',{expected_count:Number($('newCount').value)});setMsg('countMsg','应到人数已更新');refreshAdmin();}catch(e){setMsg('countMsg',e.message);}};
   $('adminSign').onclick=async()=>{try{const r=await adminApi('admin_sign',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.status==='duplicate'?'该人员已签到':'补签成功');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
   $('adminRemove').onclick=async()=>{if(!confirm('确定撤销当前会议中该姓名的签到吗？'))return;try{const r=await adminApi('admin_remove',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.deletedCount?'已撤销签到':'没有找到匹配记录');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
-  $('exportCurrent').onclick=async()=>{try{const r=await fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'});const rows=await r.json();csv((rows||[]).map(x=>({...x,class:''})),'本场会议签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
+  $('exportCurrent').onclick=async()=>{try{const r=await fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'});const rows=await r.json();csv(rows||[],'本场会议签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
   $('loadHistory').onclick=loadHistory;
 }else if(view==='offline'){
   $('offline').classList.remove('hidden');const get=()=>{try{return JSON.parse(localStorage.getItem(offlineKey)||'[]')}catch{return[]}};const draw=()=>{$('offlineList').textContent=get().map(x=>x.name).join('、');};
