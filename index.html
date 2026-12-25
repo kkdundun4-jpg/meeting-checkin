@@ -16,6 +16,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 .home-intro{background:#153d46;color:#fff;border-radius:22px;padding:clamp(25px,5vw,58px);position:relative;overflow:hidden;isolation:isolate}.home-intro:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff25;border-radius:50%;right:-55px;top:-100px;box-shadow:0 0 0 32px #ffffff09,0 0 0 65px #ffffff08,0 0 0 100px #ffffff07;z-index:-1}.home-intro p{color:#d1e4e5;max-width:620px}.home-intro h1{font-size:clamp(36px,6vw,64px);letter-spacing:.02em}.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;text-transform:uppercase;color:var(--accent);margin-bottom:8px}.home-intro .eyebrow{color:#a7d8d4}.entry-grid{gap:16px;margin:22px 0}.entry{padding:22px;border-radius:16px;position:relative;min-height:155px}.entry:hover{border-color:#76aaa9;transform:translateY(-2px)}.entry .entry-icon{width:42px;height:42px;display:grid;place-items:center;background:var(--soft);border-radius:12px;font-size:21px;margin:0 0 6px}.entry strong{font-size:20px}.entry .go{margin-top:auto;padding-top:8px}.panel,.card,.qrbox,#screen header{border-radius:16px;box-shadow:var(--shadow)}button{border-radius:8px}button.secondary{background:var(--soft)}.count{color:var(--accent);font-size:clamp(34px,5vw,54px)}.bar>i{background:var(--accent)}.lit{background:var(--soft);border-color:#b1d9d4;color:var(--accent-dark)}.spark{color:var(--accent)}#admin>.card:first-of-type{background:linear-gradient(120deg,#e7f3f1,#fff);border-color:#c6dfdc}#admin{display:block!important}#admin.hidden{display:none!important}#admin .card,#admin .qrbox{margin:0 0 16px}#admin .card h3,#admin .qrbox h3{font-size:18px}.admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:6px;background:#e6ecee;border-radius:12px}.admin-tabs button{background:transparent;color:var(--muted);flex:1;min-width:90px;padding:10px 12px}.admin-tabs button[aria-selected=true]{background:white;color:var(--accent-dark);box-shadow:0 2px 8px #163a4015}.admin-section[hidden]{display:none!important}.admin-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.admin-section .wide{grid-column:1/-1}.admin-section .card,.admin-section .qrbox{margin:0!important}.admin-section .qrbox{max-width:none;text-align:center!important}.admin-section .qrbox img,.admin-section .qrbox canvas{margin:12px auto!important}#admin>h2{margin:0 0 14px}#rosterList .card{background:#f8fafb;border-color:var(--line)}#screen header{background:#153d46;color:white;border:0}#screen header p{color:#c6dddd}#screen header .count{color:white}#screen header .bar{background:#ffffff30}#screen header .bar>i{background:#80d4c5}#screen .qrbox{max-width:380px}#screen .wall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.screen-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}.screen-layout .qrbox{margin:0;max-width:none}.screen-tools{display:flex;justify-content:flex-end;margin:0 0 12px}.screen-tools button{font-size:13px}.wall .star{min-height:74px}.status{color:var(--accent-dark)}#sign{border-top:4px solid var(--accent)}#sign h1{font-size:34px}.muted,.caption{line-height:1.6}
 @media(max-width:760px){.admin-section,.screen-layout{grid-template-columns:1fr}.admin-section .wide{grid-column:auto}.admin-tabs button{min-width:75px;font-size:13px}.home-intro{border-radius:16px}.brand{margin-bottom:18px}.screen-layout .qrbox{max-width:none}}
 
+.history-item{flex-wrap:wrap}.supplement-list{flex-basis:100%;white-space:pre-wrap;background:var(--soft);padding:14px;border-radius:10px;color:var(--ink)}button:disabled{cursor:not-allowed}#offline{border-top:4px solid var(--accent)}#offlineList{margin-top:14px;overflow-wrap:anywhere}#offline button{margin:5px 5px 5px 0}#offline .muted{margin-top:12px}
 </style>
 </head>
 <body>
@@ -45,7 +46,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 
 <section id="admin" class="panel hidden">
 <h2>工作人员管理</h2>
-<div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div></div>
+<div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div><div class="actions"><button id="endMeeting" class="danger" disabled>结束本场签到</button></div><p id="endMsg" class="status"></p></div>
 <div class="qrbox"><h3>手机动态签到二维码</h3><div id="signqr"></div><p id="qrCountdown" class="qrurl">正在生成二维码…</p><p id="signurl" class="qrurl"></p><button id="copySignUrl">复制当前签到链接</button><p class="qrurl">二维码每30秒自动刷新，单张二维码有效期35秒。</p></div>
 <div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
@@ -59,11 +60,11 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <select id="rosterStatus"><option value="all">全部</option><option value="present">已签到</option><option value="absent">未签到</option></select>
 <div class="actions"><button id="loadRoster">刷新名单</button><button id="exportAbsent">导出未签到</button></div>
 <div id="rosterList" style="max-height:400px;overflow:auto"></div></div>
-<div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="exportCurrent">导出本场 CSV</button><button id="loadHistory" class="secondary">查看历史会议</button></div><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
+<div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="exportCurrent">导出本场 CSV</button><button id="loadHistory" class="secondary">查看历史会议</button></div><p class="muted">每场会议可分别导出全部签到与工作人员补签名单。</p><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
 <p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
 </section>
 
-<section id="offline" class="panel hidden"><h2>离线演示</h2><p>离线演示只保存在当前浏览器，不会同步到云端。</p><input id="offlineName" placeholder="姓名"><button id="offlineAdd">离线补签</button><button id="offlineExport">导出离线名单</button><div id="offlineList"></div></section>
+<section id="offline" class="panel hidden"><h2>离线演示</h2><p>离线演示仅保存在当前浏览器，不会同步到云端；关闭页面后仍会保留。</p><input id="offlineName" placeholder="姓名"><button id="offlineAdd">离线补签</button><button id="offlineExport">导出离线名单</button><div id="offlineList"></div></section>
 </main>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -114,8 +115,8 @@ async function refreshAdmin(){
       fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_status',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json()),
       fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json())
     ]);
-    const m=Array.isArray(s)?s[0]:null;currentMeeting=m;
-    if(!m){$('adminMeeting').textContent='当前没有进行中的会议';$('adminCount').textContent='0 / 0';return;}
+    const m=Array.isArray(s)?s[0]:null;currentMeeting=m;$('endMeeting').disabled=!m;
+    if(!m){$('adminMeeting').textContent='当前没有进行中的会议';$('adminCount').textContent='0 / 0';$('adminProgress').style.width='0%';return;}
     $('adminMeeting').textContent=m.title;$('adminCount').textContent=m.signed_count+' / '+m.expected_count;
     const pct=Math.min(100,Math.round(Number(m.signed_count)/Math.max(1,Number(m.expected_count))*100));$('adminProgress').style.width=pct+'%';
     $('newCount').value=m.expected_count;
@@ -133,7 +134,7 @@ function startQr(prefix=''){
       new QRCode(node,{text:url,width:230,height:230,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
       $(id('copySignUrl')).onclick=async()=>{try{await navigator.clipboard.writeText(url);$(id('copySignUrl')).textContent='复制成功';setTimeout(()=>$(id('copySignUrl')).textContent='复制当前签到链接',1800);}catch{$(id('signurl')).textContent=url;}};
       qrExpiresAt=Date.now()+data.expires_in*1000;
-    }catch(e){$(id('qrCountdown')).textContent=e.message;}
+    }catch(e){$(id('qrCountdown')).textContent=e.message;$(id('signqr')).replaceChildren();$(id('signurl')).textContent='';}
   };
   renew();qrRefreshTimer=setInterval(renew,30000);
   qrTimer=setInterval(()=>{const left=Math.max(0,Math.ceil((qrExpiresAt-Date.now())/1000));$(id('qrCountdown')).textContent=left>0?'当前二维码剩余有效时间：'+left+'秒':'二维码正在更新…';},1000);
@@ -146,7 +147,8 @@ async function loadHistory(){
       const card=document.createElement('div');card.className='card history-item';
       const info=document.createElement('div');const title=document.createElement('strong');title.textContent=m.title+(m.is_active?'（进行中）':'（已归档）');const sub=document.createElement('div');sub.className='muted';sub.textContent=m.signed_count+' / '+m.expected_count+' 人 · '+new Date(m.created_at).toLocaleString();info.append(title,sub);
       const btn=document.createElement('button');btn.textContent='导出名单';btn.onclick=async()=>{try{const d=await adminApi('history_detail',{meeting_id:m.id});csv(d.checkins||[],m.title+'-签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
-      card.append(info,btn);box.append(card);
+      const extra=document.createElement('button');extra.className='secondary';extra.textContent='补签名单';extra.onclick=async()=>{try{const d=await adminApi('supplement_list',{meeting_id:m.id});const area=document.createElement('div');area.className='supplement-list';const rows=d.checkins||[];area.textContent=rows.length?rows.map(x=>x.name+' · '+(x.class||'未填班级')+' · '+new Date(x.created_at).toLocaleString()).join('\n'):'暂无补签记录';const old=card.querySelector('.supplement-list');if(old)old.remove();card.append(area);const exportBtn=document.createElement('button');exportBtn.textContent='导出补签 CSV';exportBtn.onclick=()=>csv(rows,m.title+'-补签名单.csv');area.append(document.createElement('br'),exportBtn);}catch(e){setMsg('historyMsg',e.message);}};
+      card.append(info,btn,extra);box.append(card);
     }
     if(!data.meetings?.length)box.textContent='暂无历史会议';setMsg('historyMsg','');
   }catch(e){setMsg('historyMsg',e.message);}
@@ -199,6 +201,7 @@ if(view==='sign'){
 }else if(view==='admin'){
   setupAdminLayout();
   $('admin').classList.remove('hidden');refreshAdmin();const renewQr=startQr();setInterval(refreshAdmin,5000);
+  $('endMeeting').onclick=async()=>{if(!currentMeeting)return;const m=currentMeeting;if(!confirm('确定结束「'+m.title+'」的签到吗？结束后二维码立即失效，记录保留在历史会议中。'))return;try{await adminApi('end_meeting',{meeting_id:m.id});setMsg('endMsg','本场签到已结束，记录已归档。');$('signqr').replaceChildren();$('signurl').textContent='';await refreshAdmin();}catch(e){setMsg('endMsg',e.message);}};
   $('createMeeting').onclick=async()=>{const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value);if(!title){setMsg('createMsg','请填写会议名称');return;}if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;try{const r=await adminApi('create_meeting',{title,expected_count});setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';await refreshAdmin();if(typeof renewQr==='function')await renewQr();}catch(e){setMsg('createMsg',e.message);}};
   $('saveCount').onclick=async()=>{try{await adminApi('set_count',{expected_count:Number($('newCount').value)});setMsg('countMsg','应到人数已更新');refreshAdmin();}catch(e){setMsg('countMsg',e.message);}};
   $('adminSign').onclick=async()=>{try{const r=await adminApi('admin_sign',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.status==='duplicate'?'该人员已签到':'补签成功');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
