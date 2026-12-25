@@ -171,7 +171,14 @@ async function loadHistory(){
       const info=document.createElement('div');const title=document.createElement('strong');title.textContent=m.title+(m.is_active?'（进行中）':'（已归档）');const sub=document.createElement('div');sub.className='muted';sub.textContent=m.signed_count+' / '+m.expected_count+' 人 · '+new Date(m.created_at).toLocaleString();info.append(title,sub);
       const btn=document.createElement('button');btn.textContent='导出名单';btn.onclick=async()=>{try{const d=await adminApi('history_detail',{meeting_id:m.id});csv(d.checkins||[],m.title+'-签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
       const extra=document.createElement('button');extra.className='secondary';extra.textContent='补签名单';extra.onclick=async()=>{try{const d=await adminApi('supplement_list',{meeting_id:m.id});const area=document.createElement('div');area.className='supplement-list';const rows=d.checkins||[];area.textContent=rows.length?rows.map(x=>x.name+' · '+(x.class||'未填班级')+' · '+new Date(x.created_at).toLocaleString()).join('\n'):'暂无补签记录';const old=card.querySelector('.supplement-list');if(old)old.remove();card.append(area);const exportBtn=document.createElement('button');exportBtn.textContent='导出补签 CSV';exportBtn.onclick=()=>csv(rows,m.title+'-补签名单.csv');area.append(document.createElement('br'),exportBtn);}catch(e){setMsg('historyMsg',e.message);}};
-      card.append(info,btn,extra);box.append(card);
+      card.append(info,btn,extra);
+      if(!m.is_active){
+        const del=document.createElement('button');del.className='danger';del.textContent='删除记录';
+        del.onclick=async()=>{if(!confirm('确定永久删除「'+m.title+'」及其全部签到、签退和名单数据？此操作不可恢复，建议先导出名单。'))return;
+          del.disabled=true;try{await adminApi('delete_meeting',{meeting_id:m.id});await loadHistory();setMsg('historyMsg','会议记录已删除');}catch(e){setMsg('historyMsg',e.message);del.disabled=false;}};
+        card.append(del);
+      }
+      box.append(card);
     }
     if(!data.meetings?.length)box.textContent='暂无历史会议';setMsg('historyMsg','');
   }catch(e){setMsg('historyMsg',e.message);}
