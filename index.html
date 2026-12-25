@@ -74,13 +74,17 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <h2>工作人员管理</h2>
 <div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div><p id="statsSummary" class="muted"></p><div class="actions"><button id="endMeeting" class="danger" disabled>结束本场签到</button></div><p id="endMsg" class="status"></p></div>
 <div class="card"><h3>现场签到大屏</h3><p class="muted">动态二维码与实时签到进度统一在大屏展示。</p><div class="actions"><a href="?view=screen" target="_blank" rel="noopener">打开签到大屏 ↗</a></div></div>
-<div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><label>会议开始时间（选填）</label><input id="startsAt" type="datetime-local"><label>允许迟到分钟数</label><input id="lateMinutes" type="number" min="0" max="120" value="0"><label for="attendanceMode">人员范围</label><select id="attendanceMode"><option value="roster" selected>名单限制签到（默认）</option><option value="open">开放式签到（允许名单外人员）</option></select><label for="initialRoster">本次参会名单（CSV：姓名、班级；人员编号选填）</label><input id="initialRoster" type="file" accept=".csv,text/csv"><label for="meetingMode">签到模式</label><select id="meetingMode"><option value="shared">签到、签退共用码</option><option value="sign_only">仅签到</option></select><p class="muted">名单限制模式须在开启前选择 CSV 名单；开放式签到允许任何人填写姓名。</p><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
+<div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><label>会议开始时间（选填）</label><input id="startsAt" type="datetime-local"><label>允许迟到分钟数</label><input id="lateMinutes" type="number" min="0" max="120" value="0"><label for="attendanceMode">人员范围</label><select id="attendanceMode"><option value="roster" selected>名单限制签到（默认）</option><option value="open">开放式签到（允许名单外人员）</option></select><label for="initialRosterSource">本次参会名单来源</label><select id="initialRosterSource"><option value="csv">导入新名单</option><option value="library">使用常用名单</option><option value="history">复用历史会议名单</option><option value="manual">手动添加</option><option value="none">暂不添加</option></select>
+<div id="initialRosterCsvWrap"><label for="initialRoster">CSV 名单（姓名、班级；人员编号选填）</label><input id="initialRoster" type="file" accept=".csv,text/csv"></div>
+<div id="initialRosterLibraryWrap" hidden><label for="initialRosterLibrary">选择常用名单</label><select id="initialRosterLibrary"><option value="">请选择常用名单</option></select></div>
+<div id="initialRosterHistoryWrap" hidden><label for="initialRosterHistory">选择历史会议</label><select id="initialRosterHistory"><option value="">请选择历史会议</option></select></div>
+<div id="initialRosterManualWrap" hidden><label for="initialRosterManual">逐行填写：姓名,班级,人员编号（编号选填）</label><textarea id="initialRosterManual" rows="5" placeholder="张三,一班,001&#10;李四,二班,002" style="width:100%;padding:11px;border:1px solid #cdd6e3;border-radius:10px"></textarea></div><label for="meetingMode">签到模式</label><select id="meetingMode"><option value="shared">签到、签退共用码</option><option value="sign_only">仅签到</option></select><p class="muted">名单限制模式须在开启前选择 CSV 名单；开放式签到允许任何人填写姓名。</p><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
 <div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><input id="adminCode" maxlength="60" placeholder="人员编号（同名人员请填写）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
 <div class="card"><h3>参会名单管理</h3>
 <p class="muted">导入 CSV 可包含姓名、班级、人员编号三列。系统先预览新增与重复数量，再追加导入；不会覆盖原有人员或签到状态。启用后仅名单内人员可扫码签到。</p>
 <input id="rosterFile" type="file" accept=".csv,text/csv">
-<div class="actions"><button id="template">下载模板</button><button id="importRoster">预览并导入</button></div>
+<div class="actions"><button id="template">下载模板</button><button id="importRoster">预览并追加导入</button><button id="saveRosterList" class="secondary">保存为常用名单</button></div>
 <p id="rosterMsg" class="status"></p>
 <label for="rosterFilter">搜索姓名或班级</label><input id="rosterFilter" placeholder="搜索名单">
 <select id="rosterStatus"><option value="all">全部</option><option value="present">已签到</option><option value="absent">未签到</option></select>
@@ -250,7 +254,46 @@ if(view==='sign'){
   setupAdminLayout();
   $('admin').classList.remove('hidden');refreshAdmin();setInterval(refreshAdmin,5000);
   $('endMeeting').onclick=async()=>{if(!currentMeeting)return;const m=currentMeeting;if(!confirm('确定结束「'+m.title+'」的签到吗？结束后二维码立即失效，记录保留在历史会议中。'))return;try{await adminApi('end_meeting',{meeting_id:m.id});setMsg('endMsg','本场签到已结束，记录已归档。');await refreshAdmin();}catch(e){setMsg('endMsg',e.message);}};
-  $('createMeeting').onclick=async()=>{const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value);if(!title){setMsg('createMsg','请填写会议名称');return;}if($('attendanceMode').value==='roster'&&!$('initialRoster').files[0]){setMsg('createMsg','请先选择参会名单 CSV 文件');return;}if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;try{let roster=[];const file=$('initialRoster').files[0];if(file){const lines=parseCSV(await file.text());const header=(lines.shift()||[]).map(x=>x.trim());const ni=header.indexOf('姓名'),ci=header.indexOf('班级'),mi=header.indexOf('人员编号');if(ni<0||ci<0)throw Error('名单表头须包含姓名、班级');roster=lines.map(row=>({name:(row[ni]||'').trim(),class:(row[ci]||'').trim(),member_code:mi>=0?(row[mi]||'').trim():''}));if(!roster.length||roster.length>5000||roster.some(x=>!x.name||x.name.length>30||x.class.length>30))throw Error('名单格式不正确');}const r=await adminApi('create_meeting',{title,expected_count,roster,starts_at:$('startsAt').value?new Date($('startsAt').value).toISOString():null,late_minutes:Number($('lateMinutes').value)||0,mode:$('meetingMode').value,attendance:$('attendanceMode').value});setMsg('createMsg','新会议已开启：'+r.meeting.title+($('attendanceMode').value==='roster'?'。请前往名单管理导入或复用名单。':''));$('meetingTitle').value='';$('initialRoster').value='';await refreshAdmin();}catch(e){setMsg('createMsg',e.message);}};
+  const updateRosterSource=()=>{
+    const source=$('initialRosterSource').value;
+    $('initialRosterCsvWrap').hidden=source!=='csv';
+    $('initialRosterLibraryWrap').hidden=source!=='library';
+    $('initialRosterHistoryWrap').hidden=source!=='history';
+    $('initialRosterManualWrap').hidden=source!=='manual';
+  };
+  $('initialRosterSource').onchange=updateRosterSource;updateRosterSource();
+  async function loadRosterSources(){
+    try{
+      const [lists,history]=await Promise.all([adminApi('list_list'),adminApi('history')]);
+      $('initialRosterLibrary').replaceChildren(new Option('请选择常用名单',''),...(lists.lists||[]).map(x=>new Option(x.name+'（'+x.member_count+'人）',x.id)));
+      const archived=(history.meetings||[]).filter(x=>!x.is_active);
+      $('initialRosterHistory').replaceChildren(new Option('请选择历史会议',''),...archived.map(x=>new Option(x.title+'（'+new Date(x.created_at).toLocaleDateString()+'）',x.id)));
+    }catch(e){setMsg('createMsg','读取常用名单或历史会议失败：'+e.message);}
+  }
+  loadRosterSources();
+  $('createMeeting').onclick=async()=>{
+    const title=$('meetingTitle').value.trim(),expected_count=Number($('expectedCount').value),source=$('initialRosterSource').value;
+    if(!title){setMsg('createMsg','请填写会议名称');return;}
+    if($('attendanceMode').value==='roster'&&source==='none'){setMsg('createMsg','名单限制签到需要先添加参会名单；如暂不添加，请选择开放式签到。');return;}
+    if(!confirm('开启新会议后，当前会议将归档并开始一份全新名单。确定继续吗？'))return;
+    try{
+      let roster=[];
+      if(source==='csv'){
+        const file=$('initialRoster').files[0];if(!file&&$('attendanceMode').value==='roster')throw Error('请先选择参会名单 CSV 文件');
+        if(file){const lines=parseCSV(await file.text());const header=(lines.shift()||[]).map(x=>x.trim());const ni=header.indexOf('姓名'),ci=header.indexOf('班级'),mi=header.indexOf('人员编号');if(ni<0||ci<0)throw Error('名单表头须包含姓名、班级');roster=lines.map(row=>({name:(row[ni]||'').trim(),class:(row[ci]||'').trim(),member_code:mi>=0?(row[mi]||'').trim():''}));}
+      }else if(source==='library'){
+        const id=$('initialRosterLibrary').value;if(!id)throw Error('请选择常用名单');const d=await adminApi('list_detail',{list_id:id});roster=d.rows||[];
+      }else if(source==='history'){
+        const id=$('initialRosterHistory').value;if(!id)throw Error('请选择历史会议');const d=await adminApi('history_roster',{meeting_id:id});roster=d.roster||[];
+      }else if(source==='manual'){
+        roster=$('initialRosterManual').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split(/[，,\t]/);return {name:(p[0]||'').trim(),class:(p[1]||'').trim(),member_code:(p[2]||'').trim()};});
+      }
+      if(roster.length>5000||roster.some(x=>!x.name||x.name.length>30||(x.class||'').length>30||(x.member_code||'').length>60))throw Error('名单须为1至5000人，姓名/班级/编号长度不符合要求');
+      if($('attendanceMode').value==='roster'&&!roster.length)throw Error('名单限制签到需要至少一名参会人员');
+      const r=await adminApi('create_meeting',{title,expected_count,roster,starts_at:$('startsAt').value?new Date($('startsAt').value).toISOString():null,late_minutes:Number($('lateMinutes').value)||0,mode:$('meetingMode').value,attendance:$('attendanceMode').value});
+      setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';$('initialRoster').value='';$('initialRosterManual').value='';await refreshAdmin();await loadRoster();await loadRosterSources();
+    }catch(e){setMsg('createMsg',e.message);}
+  };
   $('saveCount').onclick=async()=>{try{await adminApi('set_count',{expected_count:Number($('newCount').value)});setMsg('countMsg','应到人数已更新');refreshAdmin();}catch(e){setMsg('countMsg',e.message);}};
   $('adminSign').onclick=async()=>{try{const r=await adminApi('admin_sign',{name:$('adminName').value,class:$('adminClass').value,member_code:$('adminCode').value});setMsg('adminMsg',r.status==='duplicate'?'该人员已签到':'补签成功');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
   $('adminRemove').onclick=async()=>{if(!confirm('确定撤销当前会议中该姓名的签到吗？'))return;try{const r=await adminApi('admin_remove',{name:$('adminName').value,class:$('adminClass').value,member_code:$('adminCode').value});setMsg('adminMsg',r.deletedCount?'已撤销签到':'没有找到匹配记录');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
@@ -258,6 +301,7 @@ if(view==='sign'){
   $('reuseRoster').onclick=async()=>{try{const d=await adminApi('history');const ms=(d.meetings||[]).filter(m=>!m.is_active);if(!ms.length){setMsg('rosterMsg','暂无历史会议');return;}const choice=prompt('选择历史会议编号（合并名单）：\n'+ms.map((m,i)=>(i+1)+'. '+m.title+' '+new Date(m.created_at).toLocaleDateString()).join('\n'));const m=ms[Number(choice)-1];if(!m)return;if(!confirm('合并「'+m.title+'」的参会名单？'))return;const r=await adminApi('reuse_roster',{meeting_id:m.id});selectedRoster.clear();await loadRoster();await refreshAdmin();setMsg('rosterMsg','当前名单共 '+r.count+' 人');}catch(e){setMsg('rosterMsg',e.message);}};
   $('removeSelected').onclick=async()=>{if(!selectedRoster.size)return;if(!confirm('删除选中的未签到人员？'))return;try{await adminApi('roster_remove',{rows:[...selectedRoster.values()].map(r=>({id:r.id}))});selectedRoster.clear();await loadRoster();await refreshAdmin();setMsg('rosterMsg','已处理选中人员');}catch(e){setMsg('rosterMsg',e.message);}};
   $('loadRoster').onclick=loadRoster;
+  $('saveRosterList').onclick=async()=>{const name=prompt('给这份常用名单起个名字');if(!name)return;try{const r=await adminApi('list_save_from_meeting',{name});setMsg('rosterMsg','已保存常用名单：'+name+'（'+r.count+'人）');}catch(e){setMsg('rosterMsg',e.message);}};
   $('rosterFilter').oninput=drawRoster;$('rosterStatus').onchange=drawRoster;
   $('template').onclick=()=>csv([{name:'张三',class:'一班',created_at:''}],'参会名单模板.csv');
   $('template').onclick=()=>{const u=URL.createObjectURL(new Blob(['\ufeff姓名,班级,人员编号\r\n张三,一班,001\r\n'],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='参会名单模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
