@@ -65,7 +65,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 </section>
 
 <section id="screen" class="hidden">
-<div class="screen-tools"><button class="secondary" id="qrSmaller" aria-label="缩小二维码">−</button><button class="secondary" id="qrLarger" aria-label="放大二维码">＋</button><button class="secondary" id="qrReset">重置大小</button><button class="secondary" id="fullscreen">全屏展示</button></div><div class="screen-layout"><header class="center"><h1 id="screenTitle">会议签到</h1><p id="screenMeeting">正在加载会议…</p><div class="count" id="count">0 / 0</div><div class="bar"><i id="progress"></i></div><p id="screenStatus" class="muted">实时同步</p></header>
+<div class="screen-tools"><button class="secondary" id="qrSmaller" aria-label="缩小二维码">−</button><button class="secondary" id="qrLarger" aria-label="放大二维码">＋</button><button class="secondary" id="qrReset">重置大小</button><span id="qrSizeLabel" class="muted" aria-live="polite"></span><button class="secondary" id="fullscreen">全屏展示</button></div><div class="screen-layout"><header class="center"><h1 id="screenTitle">会议签到</h1><p id="screenMeeting">正在加载会议…</p><div class="count" id="count">0 / 0</div><div class="bar"><i id="progress"></i></div><p id="screenStatus" class="muted">实时同步</p></header>
 <div class="qrbox"><h3>扫码签到</h3><div id="screenqr"></div><p id="screenQrCountdown" class="qrurl">正在生成二维码…</p><p id="screenSignurl" class="qrurl"></p><button id="screenCopySignUrl">复制当前签到链接</button></div></div>
 <div class="wall-heading"><h2>人员签到动态</h2><p class="muted">绿色：已签到 · 灰色：未签到 · 蓝色：已签退</p></div><div class="wall-viewport" id="wallViewport"><div id="wall" class="wall"></div></div>
 </section>
@@ -240,7 +240,7 @@ if(view==='sign'){
   $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
 }else if(view==='screen'){
   let qrSize=280;
-  const applyQrSize=()=>{document.documentElement.style.setProperty('--qr-display',qrSize+'px');};
+  const applyQrSize=()=>{document.documentElement.style.setProperty('--qr-display',qrSize+'px');$('qrSizeLabel').textContent='二维码大小：'+qrSize+' px';};
   $('qrSmaller').onclick=()=>{qrSize=Math.max(160,qrSize-60);applyQrSize();};
   $('qrLarger').onclick=()=>{qrSize=Math.min(900,qrSize+60);applyQrSize();};
   $('qrReset').onclick=()=>{qrSize=280;applyQrSize();};applyQrSize();
