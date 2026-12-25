@@ -42,7 +42,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <section id="home" class="hidden">
 <div class="home-intro"><div class="eyebrow">MEETING CHECK-IN / 会议管理</div><h1>会议签到</h1><p>统一管理会议名单、动态签到与现场展示。请选择下方入口开始使用。</p></div>
 <div class="entry-grid">
-<a class="entry" href="?view=sign"><span class="entry-icon">▣</span><strong>手机签到</strong><small>请扫描工作人员提供的动态二维码</small><span class="go">签到入口 →</span></a>
+<a class="entry" href="?view=sign"><span class="entry-icon">▣</span><strong>手机签到 / 签退</strong><small>参会人员请使用微信扫描现场动态二维码</small><span class="go">扫码使用说明 →</span></a>
 <a class="entry" href="?view=screen"><span class="entry-icon">▤</span><strong>签到大屏</strong><small>展示二维码与实时签到进度</small><span class="go">打开大屏 →</span></a>
 <a class="entry" href="?view=admin"><span class="entry-icon">☷</span><strong>工作人员管理</strong><small>管理会议、导入名单与核对到会情况</small><span class="go">进入管理 →</span></a>
 <a class="entry" href="?view=offline"><span class="entry-icon">◫</span><strong>离线演示</strong><small>仅在当前浏览器中记录演示数据</small><span class="go">进入演示 →</span></a>
@@ -50,7 +50,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 </section>
 
 <section id="sign" class="panel hidden">
-<h1>会议签到</h1><p id="signMeeting">正在验证签到二维码…</p>
+<h1>会议签到 / 签退</h1><p id="signMeeting">正在验证签到二维码…</p>
 <form id="signForm"><label for="name">姓名</label><input id="name" maxlength="30" required autocomplete="name" placeholder="请输入姓名"><label for="className">班级（选填）</label><input id="className" maxlength="30" placeholder="请输入班级"><div class="actions"><button id="signButton" type="submit">确认签到</button><button id="checkoutButton" type="button" class="secondary">确认签退</button></div></form>
 <p id="signMsg" class="status" role="status"></p>
 </section>
@@ -77,7 +77,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <select id="rosterStatus"><option value="all">全部</option><option value="present">已签到</option><option value="absent">未签到</option></select>
 <div class="actions"><button id="loadRoster">刷新名单</button><button id="exportAbsent">导出未签到</button></div>
 <div id="rosterList" style="max-height:400px;overflow:auto"></div></div>
-<div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="exportCurrent">导出本场 CSV</button><button id="loadHistory" class="secondary">查看历史会议</button></div><p class="muted">每场会议可分别导出全部签到与工作人员补签名单。</p><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
+<div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="loadHistory" class="secondary">刷新会议记录</button></div><p class="muted">每场会议可分别导出全部签到与工作人员补签名单。</p><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
 <p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
 </section>
 
@@ -139,7 +139,7 @@ async function refreshAdmin(){
       fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_status',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json()),
       fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'}).then(x=>x.json())
     ]);
-    const m=Array.isArray(s)?s[0]:null;currentMeeting=m;$('endMeeting').disabled=!m;
+    const m=Array.isArray(s)?s[0]:null;currentMeeting=m?{...m,id:m.meeting_id}:null;$('endMeeting').disabled=!m;
     if(!m){$('adminMeeting').textContent='当前没有进行中的会议';$('adminCount').textContent='0 / 0';$('adminProgress').style.width='0%';return;}
     $('adminMeeting').textContent=m.title;$('adminCount').textContent=m.signed_count+' / '+m.expected_count;
     const pct=Math.min(100,Math.round(Number(m.signed_count)/Math.max(1,Number(m.expected_count))*100));$('adminProgress').style.width=pct+'%';
@@ -199,7 +199,7 @@ function parseCSV(t){
 
 function setupAdminLayout(){
  const root=$('admin'), cards=[...root.children].filter(x=>x.classList.contains('card')||x.classList.contains('qrbox'));
- const groups=[['现场概览',[0,1]],['名单管理',[4]],['会议设置',[2,3]],['历史记录',[5]]];
+ const groups=[['现场概览',[0,1]],['名单管理',[4]],['会议设置',[2,3]],['会议记录',[5]]];
  const nav=document.createElement('div');nav.className='admin-tabs';nav.setAttribute('role','tablist');
  const panels=[];
  groups.forEach(([name,indices],i)=>{
@@ -218,7 +218,7 @@ setInterval(()=>{const v=$('wallViewport');if(view!=='screen'||!v||v.scrollHeigh
 if(view==='sign'){
   $('sign').classList.remove('hidden');
   const token=params.get('token');
-  if(!token){$('signMeeting').textContent='请扫描工作人员页面上的最新二维码';$('signForm').classList.add('hidden');}
+  if(!token){$('signMeeting').textContent='请使用微信扫一扫，扫描工作人员展示的最新动态二维码。扫码后可在同一页面选择签到或签退。';$('signForm').classList.add('hidden');}
   else $('signMeeting').textContent='二维码有效期有限，请尽快完成签到。';
   $('checkoutButton').onclick=async()=>{if(!$('signForm').reportValidity())return;if(!confirm('确认签退？签退后将记录离场时间。'))return;$('checkoutButton').disabled=true;try{await api('checkout',{token,name:$('name').value,class:$('className').value});setMsg('signMsg','签退成功！');$('signForm').classList.add('hidden');}catch(e){setMsg('signMsg',e.message);}finally{$('checkoutButton').disabled=false;}};
   $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
@@ -233,8 +233,7 @@ if(view==='sign'){
   $('saveCount').onclick=async()=>{try{await adminApi('set_count',{expected_count:Number($('newCount').value)});setMsg('countMsg','应到人数已更新');refreshAdmin();}catch(e){setMsg('countMsg',e.message);}};
   $('adminSign').onclick=async()=>{try{const r=await adminApi('admin_sign',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.status==='duplicate'?'该人员已签到':'补签成功');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
   $('adminRemove').onclick=async()=>{if(!confirm('确定撤销当前会议中该姓名的签到吗？'))return;try{const r=await adminApi('admin_remove',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.deletedCount?'已撤销签到':'没有找到匹配记录');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
-  $('exportCurrent').onclick=async()=>{try{const r=await fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'});const rows=await r.json();csv(rows||[],'本场会议签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
-  $('loadHistory').onclick=loadHistory;
+  $('loadHistory').onclick=loadHistory;loadHistory();
   $('loadRoster').onclick=loadRoster;
   $('rosterFilter').oninput=drawRoster;$('rosterStatus').onchange=drawRoster;
   $('template').onclick=()=>csv([{name:'张三',class:'一班',created_at:''}],'参会名单模板.csv');
