@@ -263,5 +263,31 @@ if(view==='sign'){
   loadRoster();setInterval(loadRoster,5000);
 }else{$('home').classList.remove('hidden');}
 </script>
+<script>
+if(view==='admin'){
+const nav=document.querySelector('.admin-tabs'), root=$('admin');
+const panel=document.createElement('div');panel.className='admin-section';panel.hidden=true;
+const tab=document.createElement('button');tab.type='button';tab.textContent='扩展管理';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');nav.append(tab);
+const panels=[...root.querySelectorAll('.admin-section')];
+tab.onclick=()=>{panels.forEach(p=>p.hidden=true);[...nav.children].forEach(b=>b.setAttribute('aria-selected','false'));panel.hidden=false;tab.setAttribute('aria-selected','true');};
+[...nav.children].filter(b=>b!==tab).forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;tab.setAttribute('aria-selected','false');}));
+root.append(panel);
+panel.innerHTML=`<div class="card"><h3>请假管理</h3><input id="leaveName" placeholder="姓名"><input id="leaveClass" placeholder="班级"><input id="leaveReason" placeholder="请假原因（选填）"><div class="actions"><button id="leaveSave">登记请假</button><button id="leaveRemove" class="secondary">撤销请假</button></div><button id="leaveList" class="secondary">查看请假名单</button><p id="leaveMsg" class="status"></p><pre id="leaveRows" style="white-space:pre-wrap"></pre></div>
+<div class="card"><h3>个人出勤查询</h3><input id="personName" placeholder="姓名"><input id="personClass" placeholder="班级"><button id="personSearch">查询</button><pre id="personRows" style="white-space:pre-wrap"></pre></div>
+<div class="card"><h3>会议模板</h3><p class="muted">保存当前创建表单的名称、应到人数和迟到规则。</p><input id="templateName" placeholder="模板名称"><div class="actions"><button id="saveMeetingTemplate">保存模板</button><button id="listMeetingTemplates" class="secondary">加载模板</button></div><select id="templateSelect"><option value="">请选择模板</option></select><button id="applyMeetingTemplate">填入创建表单</button><p id="templateMsg" class="status"></p></div>
+<div class="card"><h3>操作日志</h3><p class="muted">记录请假相关操作。</p><button id="auditLoad">查看当前会议日志</button><pre id="auditRows" style="white-space:pre-wrap"></pre></div>`;
+const mid=()=>{if(!currentMeeting)throw Error('请先开启会议');return currentMeeting.id;};
+const run=(id,fn)=>async()=>{try{await fn();}catch(e){setMsg(id,e.message);}};
+const leave=remove=>run('leaveMsg',async()=>{await adminApi('leave_set',{meeting_id:mid(),name:$('leaveName').value,class:$('leaveClass').value,reason:$('leaveReason').value,remove});setMsg('leaveMsg',remove?'已撤销':'已登记');});
+$('leaveSave').onclick=leave(false);$('leaveRemove').onclick=leave(true);
+$('leaveList').onclick=run('leaveMsg',async()=>{const d=await adminApi('leave_list',{meeting_id:mid()});$('leaveRows').textContent=d.rows.map(x=>x.name+' · '+x.class+' · '+x.reason).join('\n')||'暂无请假';});
+$('personSearch').onclick=run('personRows',async()=>{const d=await adminApi('person_stats',{name:$('personName').value,class:$('personClass').value});$('personRows').textContent=d.rows.map(x=>x.title+' · '+new Date(x.signed_at).toLocaleString()+(x.checked_out_at?' · 已签退':'')).join('\n')||'暂无记录';});
+let templates=[];
+$('saveMeetingTemplate').onclick=run('templateMsg',async()=>{await adminApi('template_save',{name:$('templateName').value,settings:{title:$('meetingTitle').value,expected_count:$('expectedCount').value,late_minutes:$('lateMinutes').value}});setMsg('templateMsg','模板已保存');});
+$('listMeetingTemplates').onclick=run('templateMsg',async()=>{const d=await adminApi('template_list');templates=d.rows;$('templateSelect').replaceChildren(new Option('请选择模板',''),...templates.map(x=>new Option(x.name,x.id)));});
+$('applyMeetingTemplate').onclick=run('templateMsg',async()=>{const t=templates.find(x=>x.id===$('templateSelect').value);if(!t)throw Error('请选择模板');$('meetingTitle').value=t.settings.title||'';$('expectedCount').value=t.settings.expected_count||33;$('lateMinutes').value=t.settings.late_minutes||0;setMsg('templateMsg','已填入，请切换至会议设置');});
+$('auditLoad').onclick=run('auditRows',async()=>{const d=await adminApi('audit_list',{meeting_id:mid()});$('auditRows').textContent=d.rows.map(x=>new Date(x.created_at).toLocaleString()+' · '+x.action+' · '+JSON.stringify(x.detail)).join('\n')||'暂无日志';});
+}
+</script>
 </body>
 </html>
