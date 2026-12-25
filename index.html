@@ -210,10 +210,30 @@ async function loadRoster(){
  catch(e){setMsg('rosterMsg',e.message);}
 }
 function parseCSV(t){
- t=t.replace(/^\uFEFF/,'');let rows=[],row=[],field='',quoted=false;
- for(let i=0;i<t.length;i++){let c=t[i];if(quoted){if(c==='"'){if(t[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=c;}
- else if(c==='"')quoted=true;else if(c===','){row.push(field);field='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';}else field+=c;}
- if(quoted)throw Error('CSV 引号不完整');row.push(field);rows.push(row);return rows.filter(r=>r.some(x=>x.trim()));
+ t=t.replace(/^\uFEFF/,'');
+ const rows=[];let row=[],field='',quoted=false,afterQuote=false;
+ const pushRow=()=>{row.push(field);if(row.some(x=>x.trim()))rows.push(row);row=[];field='';afterQuote=false;};
+ for(let i=0;i<t.length;i++){
+  const c=t[i];
+  if(quoted){
+   if(c==='"'){if(t[i+1]==='"'){field+='"';i++;}else{quoted=false;afterQuote=true;}}
+   else field+=c;
+   continue;
+  }
+  if(afterQuote){
+   if(c===','){row.push(field);field='';afterQuote=false;continue;}
+   if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;pushRow();continue;}
+   if(c===' '||c==='\t')continue;
+   throw Error('CSV 引号后存在多余字符，请检查文件格式');
+  }
+  if(c==='"'){if(field.length)throw Error('CSV 引号位置错误，请检查文件格式');quoted=true;continue;}
+  if(c===','){row.push(field);field='';continue;}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;pushRow();continue;}
+  field+=c;
+ }
+ if(quoted)throw Error('CSV 引号不完整');
+ row.push(field);if(row.some(x=>x.trim()))rows.push(row);
+ return rows;
 }
 
 function setupAdminLayout(){
