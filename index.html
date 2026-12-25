@@ -41,11 +41,8 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 .screen-tools{gap:8px;flex-wrap:wrap}
 #screen .screen-layout{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
 #screen .screen-layout .qrbox{width:min(100%,calc(var(--qr-display,280px) + 40px));max-width:none;min-width:0}
-#screen #screenqr img,#screen #screenqr canvas{width:100%!important;height:auto!important;max-width:var(--qr-display,280px);image-rendering:pixelated;margin:12px auto}
+#screen #screenqr img,#screen #screenqr canvas{width:min(100%,var(--qr-display,280px))!important;height:auto!important;max-width:var(--qr-display,280px);image-rendering:pixelated;margin:12px auto}
 #screen #screenqr table{margin:auto}
-.lobby-mode #screen .screen-layout{grid-template-columns:1fr;justify-items:center}
-.lobby-mode #screen .screen-layout header{width:100%}
-.lobby-mode #screen .screen-layout .qrbox{width:min(100%,calc(var(--qr-display,420px) + 40px))}
 @media(max-width:760px){#screen .screen-layout{grid-template-columns:1fr;justify-items:center}#screen .screen-layout header{width:100%}}
 </style>
 </head>
@@ -56,7 +53,6 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <div class="home-intro"><div class="eyebrow">MEETING CHECK-IN / 会议管理</div><h1>会议签到</h1><p>统一管理会议名单、动态签到与现场展示。请选择下方入口开始使用。</p></div>
 <div class="entry-grid">
 <a class="entry" href="?view=sign"><span class="entry-icon">▣</span><strong>手机签到 / 签退</strong><small>参会人员请使用微信扫描现场动态二维码</small><span class="go">扫码使用说明 →</span></a>
-<a class="entry" href="?view=lobby"><span class="entry-icon">▦</span><strong>签到大厅</strong><small>放大动态二维码，适合投影与现场扫码</small><span class="go">进入大厅 →</span></a>
 <a class="entry" href="?view=screen"><span class="entry-icon">▤</span><strong>签到大屏</strong><small>展示二维码与实时签到进度</small><span class="go">打开大屏 →</span></a>
 <a class="entry" href="?view=admin"><span class="entry-icon">☷</span><strong>工作人员管理</strong><small>管理会议、导入名单与核对到会情况</small><span class="go">进入管理 →</span></a>
 </div><p class="muted">每场会议使用独立名单和动态二维码。</p>
@@ -77,7 +73,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <section id="admin" class="panel hidden">
 <h2>工作人员管理</h2>
 <div class="card"><p class="muted">当前会议</p><h3 id="adminMeeting">正在读取…</h3><div class="count" id="adminCount">0 / 0</div><div class="bar"><i id="adminProgress"></i></div><p id="statsSummary" class="muted"></p><div class="actions"><button id="endMeeting" class="danger" disabled>结束本场签到</button></div><p id="endMsg" class="status"></p></div>
-<div class="card"><h3>现场签到大屏</h3><p class="muted">动态二维码与实时签到进度统一在大屏展示。</p><div class="actions"><a href="?view=screen" target="_blank" rel="noopener">打开签到大屏 ↗</a><a href="?view=lobby" target="_blank" rel="noopener">打开签到大厅 ↗</a></div></div>
+<div class="card"><h3>现场签到大屏</h3><p class="muted">动态二维码与实时签到进度统一在大屏展示。</p><div class="actions"><a href="?view=screen" target="_blank" rel="noopener">打开签到大屏 ↗</a></div></div>
 <div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><label>会议开始时间（选填）</label><input id="startsAt" type="datetime-local"><label>允许迟到分钟数</label><input id="lateMinutes" type="number" min="0" max="120" value="0"><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
 <div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
@@ -167,7 +163,7 @@ function startQr(prefix=''){
       $(id('signurl')).textContent=url;
       const node=$(id('signqr'));node.replaceChildren();
       if(!window.QRCode)throw Error('二维码组件加载失败，请刷新页面');
-      new QRCode(node,{text:url,width:230,height:230,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      new QRCode(node,{text:url,width:900,height:900,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
       $(id('copySignUrl')).onclick=async()=>{try{await navigator.clipboard.writeText(url);$(id('copySignUrl')).textContent='复制成功';setTimeout(()=>$(id('copySignUrl')).textContent='复制当前签到链接',1800);}catch{$(id('signurl')).textContent=url;}};
       qrExpiresAt=Date.now()+data.expires_in*1000;
     }catch(e){$(id('qrCountdown')).textContent=e.message;$(id('signqr')).replaceChildren();$(id('signurl')).textContent='';}
@@ -242,13 +238,12 @@ if(view==='sign'){
   else $('signMeeting').textContent='二维码有效期有限，请尽快完成签到。';
   $('checkoutButton').onclick=async()=>{if(!$('signForm').reportValidity())return;if(!confirm('确认签退？签退后将记录离场时间。'))return;$('checkoutButton').disabled=true;try{await api('checkout',{token,name:$('name').value,class:$('className').value});setMsg('signMsg','签退成功！');$('signForm').classList.add('hidden');}catch(e){setMsg('signMsg',e.message);}finally{$('checkoutButton').disabled=false;}};
   $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
-}else if(view==='screen'||view==='lobby'){
-  if(view==='lobby')document.body.classList.add('lobby-mode');
-  let qrSize=view==='lobby'?420:280;
+}else if(view==='screen'){
+  let qrSize=280;
   const applyQrSize=()=>{document.documentElement.style.setProperty('--qr-display',qrSize+'px');};
   $('qrSmaller').onclick=()=>{qrSize=Math.max(160,qrSize-60);applyQrSize();};
   $('qrLarger').onclick=()=>{qrSize=Math.min(900,qrSize+60);applyQrSize();};
-  $('qrReset').onclick=()=>{qrSize=view==='lobby'?420:280;applyQrSize();};applyQrSize();
+  $('qrReset').onclick=()=>{qrSize=280;applyQrSize();};applyQrSize();
   $('screen').classList.remove('hidden');refreshScreen();startQr('screen');setInterval(refreshScreen,3000);
   $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{alert('当前浏览器不支持全屏，请使用浏览器全屏功能。');}};
 }else if(view==='admin'){
