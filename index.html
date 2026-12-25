@@ -47,7 +47,6 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <a class="entry" href="?view=sign"><span class="entry-icon">▣</span><strong>手机签到 / 签退</strong><small>参会人员请使用微信扫描现场动态二维码</small><span class="go">扫码使用说明 →</span></a>
 <a class="entry" href="?view=screen"><span class="entry-icon">▤</span><strong>签到大屏</strong><small>展示二维码与实时签到进度</small><span class="go">打开大屏 →</span></a>
 <a class="entry" href="?view=admin"><span class="entry-icon">☷</span><strong>工作人员管理</strong><small>管理会议、导入名单与核对到会情况</small><span class="go">进入管理 →</span></a>
-<a class="entry" href="?view=offline"><span class="entry-icon">◫</span><strong>离线演示</strong><small>仅在当前浏览器中记录演示数据</small><span class="go">进入演示 →</span></a>
 </div><p class="muted">每场会议使用独立名单和动态二维码。</p>
 </section>
 
@@ -83,7 +82,6 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
 </section>
 
-<section id="offline" class="panel hidden"><h2>离线演示</h2><p>离线演示仅保存在当前浏览器，不会同步到云端；关闭页面后仍会保留。</p><input id="offlineName" placeholder="姓名"><button id="offlineAdd">离线补签</button><button id="offlineExport">导出离线名单</button><div id="offlineList"></div></section>
 </main>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -96,7 +94,6 @@ const apiUrl=(cfg.url||'').replace(/\/$/,'')+'/functions/v1/meeting-api';
 let adminPassword='';let adminPromptCancelled=false;
 let currentMeeting=null;
 let qrTimer=null,qrRefreshTimer=null,qrExpiresAt=0;
-const offlineKey='meeting-offline-v1';
 
 async function api(action,data={}){
   if(!cfg.url||!cfg.key)throw Error('云端配置缺失，请检查 config.js');
@@ -254,10 +251,6 @@ if(view==='sign'){
   }catch(e){setMsg('rosterMsg',e.message);}};
   $('exportAbsent').onclick=async()=>{await loadRoster();csv(roster.filter(r=>!r.created_at),'未签到名单.csv');};
   loadRoster();setInterval(loadRoster,5000);
-}else if(view==='offline'){
-  $('offline').classList.remove('hidden');const get=()=>{try{return JSON.parse(localStorage.getItem(offlineKey)||'[]')}catch{return[]}};const draw=()=>{$('offlineList').textContent=get().map(x=>x.name).join('、');};
-  $('offlineAdd').onclick=()=>{const n=$('offlineName').value.trim();if(!n)return;const a=get();if(a.some(x=>x.name===n))return; a.unshift({name:n,created_at:new Date().toISOString()});localStorage.setItem(offlineKey,JSON.stringify(a));$('offlineName').value='';draw();};
-  $('offlineExport').onclick=()=>csv(get().map(x=>({...x,class:''})),'离线签到名单.csv');draw();
 }else{$('home').classList.remove('hidden');}
 </script>
 </body>
