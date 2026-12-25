@@ -123,7 +123,7 @@ async function adminApi(action,data={}){
 function setMsg(id,msg){$(id).textContent=msg||'';}
 function csv(rows,filename){
   const esc=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
-  const content='\ufeff姓名,班级,签到时间,签退时间\r\n'+rows.map(x=>[x.name,x.class,x.created_at,x.checked_out_at].map(esc).join(',')).join('\r\n');
+  const content='\ufeff姓名,班级,人员编号,签到时间,签退时间\r\n'+rows.map(x=>[x.name,x.class,x.member_code,x.created_at,x.checked_out_at].map(esc).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
