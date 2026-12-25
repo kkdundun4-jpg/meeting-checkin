@@ -35,6 +35,15 @@
 <div class="card"><h3>开启新会议</h3><label for="meetingTitle">会议名称</label><input id="meetingTitle" maxlength="100" placeholder="例如：第二次班会"><label for="expectedCount">本次应到人数</label><input id="expectedCount" type="number" min="1" max="5000" value="33"><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
 <div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
+<div class="card"><h3>参会名单管理</h3>
+<p class="muted">先开启会议，再导入 CSV 名单（两列：姓名、班级）。导入会合并去重，并自动更新应到人数。启用后仅名单内人员可扫码签到。</p>
+<input id="rosterFile" type="file" accept=".csv,text/csv">
+<div class="actions"><button id="template">下载模板</button><button id="importRoster">预览并导入</button></div>
+<p id="rosterMsg" class="status"></p>
+<label for="rosterFilter">搜索姓名或班级</label><input id="rosterFilter" placeholder="搜索名单">
+<select id="rosterStatus"><option value="all">全部</option><option value="present">已签到</option><option value="absent">未签到</option></select>
+<div class="actions"><button id="loadRoster">刷新名单</button><button id="exportAbsent">导出未签到</button></div>
+<div id="rosterList" style="max-height:400px;overflow:auto"></div></div>
 <div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="exportCurrent">导出本场 CSV</button><button id="loadHistory" class="secondary">查看历史会议</button></div><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
 <p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
 </section>
@@ -128,6 +137,24 @@ async function loadHistory(){
   }catch(e){setMsg('historyMsg',e.message);}
 }
 
+let roster=[];
+function drawRoster(){
+ const q=$('rosterFilter').value.trim().toLowerCase(), f=$('rosterStatus').value;
+ const box=$('rosterList');box.replaceChildren();
+ const rows=roster.filter(r=>(r.name+' '+r.class).toLowerCase().includes(q)&&(f==='all'||(f==='present')===!!r.created_at));
+ for(const r of rows){const el=document.createElement('div');el.className='card';el.textContent=r.name+' · '+(r.class||'未填班级')+' · '+(r.created_at?'已签到 '+new Date(r.created_at).toLocaleString():'未签到');box.append(el);}
+ if(!rows.length)box.textContent='暂无匹配人员';
+}
+async function loadRoster(){
+ try{const r=await adminApi('roster_list');roster=r.roster||[];drawRoster();setMsg('rosterMsg','名单 '+roster.length+' 人，已签到 '+roster.filter(x=>x.created_at).length+' 人');}
+ catch(e){setMsg('rosterMsg',e.message);}
+}
+function parseCSV(t){
+ t=t.replace(/^\uFEFF/,'');let rows=[],row=[],field='',quoted=false;
+ for(let i=0;i<t.length;i++){let c=t[i];if(quoted){if(c==='"'){if(t[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=c;}
+ else if(c==='"')quoted=true;else if(c===','){row.push(field);field='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';}else field+=c;}
+ if(quoted)throw Error('CSV 引号不完整');row.push(field);rows.push(row);return rows.filter(r=>r.some(x=>x.trim()));
+}
 if(view==='sign'){
   $('sign').classList.remove('hidden');
   const token=params.get('token');
@@ -144,6 +171,23 @@ if(view==='sign'){
   $('adminRemove').onclick=async()=>{if(!confirm('确定撤销当前会议中该姓名的签到吗？'))return;try{const r=await adminApi('admin_remove',{name:$('adminName').value,class:$('adminClass').value});setMsg('adminMsg',r.deletedCount?'已撤销签到':'没有找到匹配记录');refreshAdmin();}catch(e){setMsg('adminMsg',e.message);}};
   $('exportCurrent').onclick=async()=>{try{const r=await fetch((cfg.url||'').replace(/\/$/,'')+'/rest/v1/rpc/meeting_list',{method:'POST',headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'},body:'{}'});const rows=await r.json();csv(rows||[],'本场会议签到名单.csv');}catch(e){setMsg('historyMsg',e.message);}};
   $('loadHistory').onclick=loadHistory;
+  $('loadRoster').onclick=loadRoster;
+  $('rosterFilter').oninput=drawRoster;$('rosterStatus').onchange=drawRoster;
+  $('template').onclick=()=>csv([{name:'张三',class:'一班',created_at:''}],'参会名单模板.csv');
+  $('template').onclick=()=>{const u=URL.createObjectURL(new Blob(['\ufeff姓名,班级\r\n张三,一班\r\n'],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='参会名单模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+  $('importRoster').onclick=async()=>{try{
+    const file=$('rosterFile').files[0];if(!file)throw Error('请先选择 CSV 文件');
+    const lines=parseCSV(await file.text());if(!lines.length)throw Error('文件为空');
+    const header=lines.shift().map(x=>x.trim());const ni=header.indexOf('姓名'),ci=header.indexOf('班级');
+    if(ni<0||ci<0)throw Error('表头须包含姓名、班级');
+    const rows=lines.map(r=>({name:(r[ni]||'').trim(),class:(r[ci]||'').trim()}));
+    if(!rows.length||rows.length>5000||rows.some(r=>!r.name||r.name.length>30||r.class.length>30))throw Error('名单须为1至5000人，姓名及班级不超过30字');
+    const preview=rows.slice(0,8).map(r=>r.name+' '+r.class).join('\n');
+    if(!confirm('将合并导入 '+rows.length+' 条记录，重复姓名及班级自动忽略。\n'+preview+'\n确认导入？'))return;
+    const result=await adminApi('roster_import',{rows});await loadRoster();setMsg('rosterMsg','导入完成，当前名单共 '+result.count+' 人');await refreshAdmin();
+  }catch(e){setMsg('rosterMsg',e.message);}};
+  $('exportAbsent').onclick=async()=>{await loadRoster();csv(roster.filter(r=>!r.created_at),'未签到名单.csv');};
+  loadRoster();setInterval(loadRoster,5000);
 }else if(view==='offline'){
   $('offline').classList.remove('hidden');const get=()=>{try{return JSON.parse(localStorage.getItem(offlineKey)||'[]')}catch{return[]}};const draw=()=>{$('offlineList').textContent=get().map(x=>x.name).join('、');};
   $('offlineAdd').onclick=()=>{const n=$('offlineName').value.trim();if(!n)return;const a=get();if(a.some(x=>x.name===n))return; a.unshift({name:n,created_at:new Date().toISOString()});localStorage.setItem(offlineKey,JSON.stringify(a));$('offlineName').value='';draw();};
