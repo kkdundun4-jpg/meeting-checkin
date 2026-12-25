@@ -34,6 +34,8 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 #screen .star.checked-out{background:#e9f1fc;color:#285c9c;border-color:#c5d8f1}
 #screen .star small{font-size:12px}#screen .star strong{font-size:16px}
 @media(max-width:600px){#screen .wall{grid-template-columns:repeat(3,minmax(0,1fr))}.wall-viewport{max-height:45vh}#sign{margin:12px auto}}
+.admin-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.admin-tabs button{min-width:0;white-space:nowrap;padding:10px 4px;font-size:14px}.admin-section .card,.admin-section .qrbox{min-width:0}.admin-section .history-item{align-items:center}
+@media(max-width:600px){.admin-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-tabs button{font-size:13px}.admin-section{gap:12px}}
 </style>
 </head>
 <body>
@@ -199,7 +201,8 @@ function parseCSV(t){
 
 function setupAdminLayout(){
  const root=$('admin'), cards=[...root.children].filter(x=>x.classList.contains('card')||x.classList.contains('qrbox'));
- const groups=[['现场概览',[0,1]],['名单管理',[4]],['会议设置',[2,3]],['会议记录',[5]]];
+ const groups=[['现场概览',[0,1]],['名单管理',[5]],['会议设置',[2,3]],['签到处理',[4]],['会议记录',[6]]];
+ if(cards.length!==7)throw Error('管理模块数量异常');
  const nav=document.createElement('div');nav.className='admin-tabs';nav.setAttribute('role','tablist');
  const panels=[];
  groups.forEach(([name,indices],i)=>{
