@@ -331,7 +331,7 @@ if(view==='sign'){
     const header=lines.shift().map(x=>x.trim());const ni=header.indexOf('姓名'),ci=header.indexOf('班级'),mi=header.indexOf('人员编号');
     if(ni<0||ci<0)throw Error('表头须包含姓名、班级');
     const rows=lines.map(r=>({name:(r[ni]||'').trim(),class:(r[ci]||'').trim(),member_code:mi>=0?(r[mi]||'').trim():''}));
-    if(!rows.length||rows.length>5000||rows.some(r=>!r.name||r.name.length>30||r.class.length>30))throw Error('名单须为1至5000人，姓名及班级不超过30字');
+    if(!rows.length||rows.length>5000||rows.some(r=>!r.name||r.name.length>30||r.class.length>30||r.member_code.length>60))throw Error('名单须为1至5000人，姓名/班级不超过30字，人员编号不超过60字');
     const preview=await adminApi('roster_preview',{rows});
     const summary='当前名单：'+preview.existing_count+' 人\n本次新增：'+preview.new_count+' 人\n重复跳过：'+preview.duplicate_count+' 人'+(preview.ambiguous_count?'\n需补充人员编号：'+preview.ambiguous_count+' 人':'');
     if(preview.ambiguous_count)throw Error(summary+'\n请为同名人员补充唯一编号后重新导入。');
