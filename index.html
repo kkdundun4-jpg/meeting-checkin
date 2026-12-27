@@ -238,17 +238,17 @@ function parseCSV(t){
 
 function setupAdminLayout(){
  const root=$('admin'), cards=[...root.children].filter(x=>x.classList.contains('card')||x.classList.contains('qrbox'));
- const groups=[['现场概览',[0,1]],['名单管理',[5]],['会议设置',[2,3]],['签到处理',[4]],['会议记录',[6]]];
  if(cards.length!==7)throw Error('管理模块数量异常');
  const nav=document.createElement('div');nav.className='admin-tabs';nav.setAttribute('role','tablist');
+ const groups=[['会议概览',[0,1]],['参会名单',[5]],['签到管理',[4]],['会议设置',[2,3]],['会议记录',[6]],['操作日志',[]]];
  const panels=[];
  groups.forEach(([name,indices],i)=>{
-   const section=document.createElement('div');section.className='admin-section';section.hidden=i!==0;
-   indices.forEach(n=>{if(cards[n])section.append(cards[n]);});
-   if(indices.length===1&&section.firstElementChild)section.firstElementChild.classList.add('wide');
-   const button=document.createElement('button');button.type='button';button.textContent=name;button.setAttribute('role','tab');button.setAttribute('aria-selected',String(i===0));
-   button.onclick=()=>{panels.forEach((p,j)=>{p.hidden=j!==i;nav.children[j].setAttribute('aria-selected',String(j===i));});};
-   nav.append(button);panels.push(section);
+  const section=document.createElement('div');section.className='admin-section';section.id='adminPanel'+i;section.hidden=i!==0;
+  indices.forEach(n=>section.append(cards[n]));
+  if(indices.length===1)section.firstElementChild.classList.add('wide');
+  const button=document.createElement('button');button.type='button';button.textContent=name;button.setAttribute('role','tab');button.setAttribute('aria-selected',String(i===0));
+  button.onclick=()=>{panels.forEach((p,j)=>{p.hidden=j!==i;nav.children[j].setAttribute('aria-selected',String(j===i));});};
+  nav.append(button);panels.push(section);
  });
  root.querySelector('h2').after(nav,...panels);
 }
@@ -344,17 +344,18 @@ if(view==='sign'){
 </script>
 <script>
 if(view==='admin'){
-const nav=document.querySelector('.admin-tabs'), root=$('admin');
-const panel=document.createElement('div');panel.className='admin-section';panel.hidden=true;
-const tab=document.createElement('button');tab.type='button';tab.textContent='扩展管理';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');nav.append(tab);
-const panels=[...root.querySelectorAll('.admin-section')];
-tab.onclick=()=>{panels.forEach(p=>p.hidden=true);[...nav.children].forEach(b=>b.setAttribute('aria-selected','false'));panel.hidden=false;tab.setAttribute('aria-selected','true');};
-[...nav.children].filter(b=>b!==tab).forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;tab.setAttribute('aria-selected','false');}));
-root.append(panel);
+const root=$('admin');
+const panel=document.createElement('div');panel.className='admin-section';
 panel.innerHTML=`<div class="card"><h3>请假管理</h3><input id="leaveName" placeholder="姓名"><input id="leaveClass" placeholder="班级"><input id="leaveReason" placeholder="请假原因（选填）"><div class="actions"><button id="leaveSave">登记请假</button><button id="leaveRemove" class="secondary">撤销请假</button></div><button id="leaveList" class="secondary">查看请假名单</button><p id="leaveMsg" class="status"></p><pre id="leaveRows" style="white-space:pre-wrap"></pre></div>
 <div class="card"><h3>个人出勤查询</h3><input id="personName" placeholder="姓名"><input id="personClass" placeholder="班级"><button id="personSearch">查询</button><pre id="personRows" style="white-space:pre-wrap"></pre></div>
 <div class="card"><h3>会议模板</h3><p class="muted">保存当前创建表单的名称、应到人数和迟到规则。</p><input id="templateName" placeholder="模板名称"><div class="actions"><button id="saveMeetingTemplate">保存模板</button><button id="listMeetingTemplates" class="secondary">加载模板</button></div><select id="templateSelect"><option value="">请选择模板</option></select><div class="actions"><button id="applyMeetingTemplate">填入创建表单</button><button id="deleteMeetingTemplate" class="secondary">删除所选模板</button></div><p id="templateMsg" class="status"></p></div>
 <div class="card"><h3>操作日志</h3><p class="muted">记录请假相关操作。</p><button id="auditLoad">查看当前会议日志</button><pre id="auditRows" style="white-space:pre-wrap"></pre></div>`;
+// Place existing tools in the corresponding meeting-management tabs.
+const cards=[...panel.children];
+$('adminPanel2').append(cards[0]);
+$('adminPanel4').append(cards[1]);
+$('adminPanel3').append(cards[2]);
+$('adminPanel5').append(cards[3]);
 const mid=()=>{if(!currentMeeting)throw Error('请先开启会议');return currentMeeting.id;};
 const run=(id,fn)=>async()=>{try{await fn();}catch(e){setMsg(id,e.message);}};
 const leave=remove=>run('leaveMsg',async()=>{await adminApi('leave_set',{meeting_id:mid(),name:$('leaveName').value,class:$('leaveClass').value,reason:$('leaveReason').value,remove});setMsg('leaveMsg',remove?'已撤销':'已登记');});
