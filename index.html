@@ -93,7 +93,7 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <div id="initialRosterCsvWrap"><label for="initialRoster">CSV 名单（姓名、班级；人员编号选填）</label><input id="initialRoster" type="file" accept=".csv,text/csv"></div>
 <div id="initialRosterLibraryWrap" hidden><label for="initialRosterLibrary">选择常用名单</label><select id="initialRosterLibrary"><option value="">请选择常用名单</option></select></div>
 <div id="initialRosterHistoryWrap" hidden><label for="initialRosterHistory">选择历史会议</label><select id="initialRosterHistory"><option value="">请选择历史会议</option></select></div>
-<div id="initialRosterManualWrap" hidden><label for="initialRosterManual">逐行填写：姓名,班级,人员编号（编号选填）</label><textarea id="initialRosterManual" rows="5" placeholder="张三,一班,001&#10;李四,二班,002" style="width:100%;padding:11px;border:1px solid #cdd6e3;border-radius:10px"></textarea></div><label for="meetingMode">签到模式</label><select id="meetingMode"><option value="shared">签到、签退共用码</option><option value="sign_only">仅签到</option></select><p class="muted">名单限制模式须在开启前选择参会名单来源；开放式签到允许任何人填写姓名，也可暂不添加名单。</p><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
+<div id="initialRosterManualWrap" hidden><label for="initialRosterManual">逐行填写：姓名,班级,人员编号（编号选填）</label><textarea id="initialRosterManual" rows="5" placeholder="张三,一班,001&#10;李四,二班,002" style="width:100%;padding:11px;border:1px solid #cdd6e3;border-radius:10px"></textarea></div><label for="qrSeconds">二维码有效时间</label><select id="qrSeconds"><option value="35">35秒（默认）</option><option value="60">1分钟</option><option value="120">2分钟</option><option value="300">5分钟</option></select><label for="formSeconds">扫码后填写时间</label><select id="formSeconds"><option value="60">1分钟</option><option value="120">2分钟</option><option value="180" selected>3分钟（默认）</option><option value="300">5分钟</option><option value="600">10分钟</option></select><p class="muted">二维码每30秒刷新；扫码成功后，独立计算填写时间。</p><label for="meetingMode">签到模式</label><select id="meetingMode"><option value="shared">签到、签退共用码</option><option value="sign_only">仅签到</option></select><p class="muted">名单限制模式须在开启前选择参会名单来源；开放式签到允许任何人填写姓名，也可暂不添加名单。</p><button id="createMeeting" style="width:100%">确认开启新会议</button><p class="muted">开启后上一场会议自动归档，旧签到记录保留。</p><p id="createMsg" class="status"></p></div>
 <div class="card"><h3>修改本次应到人数</h3><div class="row"><input id="newCount" type="number" min="1" max="5000" placeholder="新的应到人数"><button id="saveCount">保存人数</button></div><p id="countMsg" class="status"></p></div>
 <div class="card"><h3>工作人员补签</h3><input id="adminName" maxlength="30" placeholder="姓名"><input id="adminClass" maxlength="30" placeholder="班级（选填）"><input id="adminCode" maxlength="60" placeholder="人员编号（同名人员请填写）"><div class="actions"><button id="adminSign">补签</button><button id="adminRemove" class="danger">撤销该姓名</button></div><p id="adminMsg" class="status"></p></div>
 <div class="card"><h3>参会名单管理</h3>
@@ -287,11 +287,22 @@ let scrollDirection=1;
 setInterval(()=>{const v=$('wallViewport');if(view!=='screen'||!v||v.scrollHeight<=v.clientHeight)return;if(v.scrollTop+v.clientHeight>=v.scrollHeight-2)scrollDirection=-1;else if(v.scrollTop<=1)scrollDirection=1;v.scrollTop+=scrollDirection;},45);
 if(view==='sign'){
   $('sign').classList.remove('hidden');
-  const token=params.get('token');
-  if(!token){$('signMeeting').textContent='请使用微信扫一扫，扫描工作人员展示的最新动态二维码。扫码后可在同一页面选择签到或签退。';$('signForm').classList.add('hidden');}
-  else $('signMeeting').textContent='二维码有效期有限，请尽快完成签到。';
-  $('checkoutButton').onclick=async()=>{if(!$('signForm').reportValidity())return;if(!confirm('确认签退？签退后将记录离场时间。'))return;$('checkoutButton').disabled=true;try{await api('checkout',{token,name:$('name').value,class:$('className').value,member_code:$('memberCode').value});setMsg('signMsg','签退成功！');$('signForm').classList.add('hidden');}catch(e){setMsg('signMsg',e.message);}finally{$('checkoutButton').disabled=false;}};
-  $('signForm').onsubmit=async e=>{e.preventDefault();$('signButton').disabled=true;try{const r=await api('sign',{token,name:$('name').value,class:$('className').value,member_code:$('memberCode').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
+  const qrToken=params.get('token');
+  let formToken=null;
+  $('signForm').classList.add('hidden');
+  if(!qrToken){$('signMeeting').textContent='请使用微信扫一扫，扫描工作人员展示的最新动态二维码。';}
+  else {
+    $('signMeeting').textContent='正在验证二维码…';
+    api('open_form',{token:qrToken}).then(r=>{
+      formToken=r.session;
+      const deadline=Date.now()+r.expires_in*1000;
+      $('signForm').classList.remove('hidden');
+      const tick=()=>{const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('signMeeting').textContent=left?'扫码成功，剩余填写时间：'+Math.floor(left/60)+'分'+String(left%60).padStart(2,'0')+'秒':'填写时间已结束，请重新扫码。';};
+      tick();setInterval(tick,1000);
+    }).catch(e=>{$('signMeeting').textContent=e.message;});
+  }
+  $('checkoutButton').onclick=async()=>{if(!formToken||!$('signForm').reportValidity())return;if(!confirm('确认签退？签退后将记录离场时间。'))return;$('checkoutButton').disabled=true;try{await api('checkout',{token:formToken,form_session:true,name:$('name').value,class:$('className').value,member_code:$('memberCode').value});setMsg('signMsg','签退成功！');$('signForm').classList.add('hidden');}catch(e){setMsg('signMsg',e.message);}finally{$('checkoutButton').disabled=false;}};
+  $('signForm').onsubmit=async e=>{e.preventDefault();if(!formToken)return;$('signButton').disabled=true;try{const r=await api('sign',{token:formToken,form_session:true,name:$('name').value,class:$('className').value,member_code:$('memberCode').value});setMsg('signMsg',r.status==='duplicate'?'你已经签到过了。':'签到成功！');$('signForm').classList.add('hidden');}catch(err){setMsg('signMsg',err.message);}finally{$('signButton').disabled=false;}};
 }else if(view==='screen'){
   let qrSize=280;
   const applyQrSize=()=>{document.documentElement.style.setProperty('--qr-display',qrSize+'px');$('qrSizeLabel').textContent='二维码大小：'+qrSize+' px';};
@@ -340,7 +351,7 @@ if(view==='sign'){
       }
       if(roster.length>5000||roster.some(x=>!x.name||x.name.length>30||(x.class||'').length>30||(x.member_code||'').length>60))throw Error('名单须为1至5000人，姓名/班级/编号长度不符合要求');
       if($('attendanceMode').value==='roster'&&!roster.length)throw Error('名单限制签到需要至少一名参会人员');
-      const r=await adminApi('create_meeting',{title,expected_count,roster,starts_at:$('startsAt').value?new Date($('startsAt').value).toISOString():null,late_minutes:Number($('lateMinutes').value)||0,mode:$('meetingMode').value,attendance:$('attendanceMode').value});
+      const r=await adminApi('create_meeting',{title,expected_count,roster,starts_at:$('startsAt').value?new Date($('startsAt').value).toISOString():null,late_minutes:Number($('lateMinutes').value)||0,mode:$('meetingMode').value,attendance:$('attendanceMode').value,qr_seconds:Number($('qrSeconds').value),form_seconds:Number($('formSeconds').value)});
       setMsg('createMsg','新会议已开启：'+r.meeting.title);$('meetingTitle').value='';$('initialRoster').value='';$('initialRosterManual').value='';await refreshAdmin();await loadRoster();await loadRosterSources();
     }catch(e){setMsg('createMsg',e.message);}
   };
