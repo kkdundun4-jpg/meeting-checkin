@@ -202,7 +202,11 @@ function drawRoster(){
  const q=$('rosterFilter').value.trim().toLowerCase(), f=$('rosterStatus').value;
  const box=$('rosterList');box.replaceChildren();
  const rows=roster.filter(r=>(r.name+' '+r.class).toLowerCase().includes(q)&&(f==='all'||(f==='present')===!!r.created_at));
- for(const r of rows){const el=document.createElement('div');el.className='card';const check=document.createElement('input');check.type='checkbox';check.disabled=!!r.created_at;const key=r.id||JSON.stringify([r.name,r.class]);check.checked=selectedRoster.has(key);check.onchange=()=>{if(check.checked)selectedRoster.set(key,r);else selectedRoster.delete(key);};el.append(check,document.createTextNode(r.name+' · '+(r.class||'未填班级')+(r.member_code?' · 编号 '+r.member_code:'')+' · '+(r.created_at?'已签到':'未签到')));box.append(el);}
+ for(const r of rows){const el=document.createElement('div');el.className='card';const check=document.createElement('input');check.type='checkbox';check.disabled=!!r.created_at;const key=r.id||JSON.stringify([r.name,r.class]);check.checked=selectedRoster.has(key);check.onchange=()=>{if(check.checked)selectedRoster.set(key,r);else selectedRoster.delete(key);};el.append(check,document.createTextNode(r.name+' · '+(r.class||'未填班级')+(r.member_code?' · 编号 '+r.member_code:'')+' · '+(r.created_at?'已签到':'未签到')));
+ const edit=document.createElement('button');edit.className='secondary';edit.textContent='编辑';edit.disabled=!!r.created_at;edit.onclick=async()=>{
+ const name=prompt('姓名',r.name);if(name===null)return;const cls=prompt('班级',r.class||'');if(cls===null)return;const code=prompt('人员编号（可留空）',r.member_code||'');if(code===null)return;
+ try{await adminApi('roster_edit',{id:r.id,name,class:cls,member_code:code});selectedRoster.clear();await loadRoster();setMsg('rosterMsg','人员资料已更新');}catch(e){setMsg('rosterMsg',e.message);}
+ };el.append(edit);box.append(el);}
  if(!rows.length)box.textContent='暂无匹配人员';
 }
 async function loadRoster(){
@@ -322,6 +326,14 @@ if(view==='sign'){
   $('removeSelected').onclick=async()=>{if(!selectedRoster.size)return;if(!confirm('删除选中的未签到人员？'))return;try{await adminApi('roster_remove',{rows:[...selectedRoster.values()].map(r=>({id:r.id}))});selectedRoster.clear();await loadRoster();await refreshAdmin();setMsg('rosterMsg','已处理选中人员');}catch(e){setMsg('rosterMsg',e.message);}};
   $('loadRoster').onclick=loadRoster;
   $('saveRosterList').onclick=async()=>{const name=prompt('给这份常用名单起个名字');if(!name)return;try{const r=await adminApi('list_save_from_meeting',{name});setMsg('rosterMsg','已保存常用名单：'+name+'（'+r.count+'人）');}catch(e){setMsg('rosterMsg',e.message);}};
+  const rosterActions=document.createElement('div');rosterActions.className='actions';
+  const add=document.createElement('button');add.textContent='手动添加人员';add.onclick=async()=>{
+   const name=prompt('姓名');if(!name)return;const cls=prompt('班级（可留空）','');if(cls===null)return;const code=prompt('人员编号（可留空）','');if(code===null)return;
+   const rows=[{name:name.trim(),class:cls.trim(),member_code:code.trim()}];
+   try{const p=await adminApi('roster_preview',{rows});if(p.ambiguous_count)throw Error('人员身份有冲突，请核对编号');if(!p.new_count){setMsg('rosterMsg','该人员已在名单中');return;}if(!confirm('确认追加该人员？'))return;await adminApi('roster_import',{rows});await loadRoster();await refreshAdmin();setMsg('rosterMsg','已添加人员');}catch(e){setMsg('rosterMsg',e.message);}
+  };
+  const exportRoster=document.createElement('button');exportRoster.className='secondary';exportRoster.textContent='导出参会名单';exportRoster.onclick=async()=>{await loadRoster();csv(roster,$('adminMeeting').textContent+'-参会名单.csv');};
+  rosterActions.append(add,exportRoster);$('rosterList').before(rosterActions);
   $('rosterFilter').oninput=drawRoster;$('rosterStatus').onchange=drawRoster;
   $('template').onclick=()=>csv([{name:'张三',class:'一班',created_at:''}],'参会名单模板.csv');
   $('template').onclick=()=>{const u=URL.createObjectURL(new Blob(['\ufeff姓名,班级,人员编号\r\n张三,一班,001\r\n'],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='参会名单模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
