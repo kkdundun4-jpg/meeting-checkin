@@ -44,6 +44,21 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 #screen #screenqr img,#screen #screenqr canvas{width:min(100%,var(--qr-display,280px))!important;height:auto!important;max-width:var(--qr-display,280px);image-rendering:pixelated;margin:12px auto}
 #screen #screenqr table{margin:auto}
 @media(max-width:760px){#screen .screen-layout{grid-template-columns:1fr;justify-items:center}#screen .screen-layout header{width:100%}}
+
+/* Roster workspace */
+#adminPanel1{display:block}
+#adminPanel1[hidden]{display:none!important}
+#adminPanel1 .roster-tools{display:grid;gap:12px}
+#adminPanel1 .roster-tools .actions{margin:0}
+#adminPanel1 #rosterList{max-height:55vh!important;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+#adminPanel1 #rosterList .card{display:flex;align-items:center;gap:10px;padding:10px 12px;box-shadow:none;background:#f8fafb}
+#adminPanel1 #rosterList .card input{width:18px;height:18px;min-height:0;margin:0;flex:none}
+#adminPanel1 #rosterList .card button{margin-left:auto;flex:none;font-size:13px;padding:6px 10px}
+#adminPanel1 #rosterList .card .person-info{flex:1;min-width:0;overflow-wrap:anywhere}
+#adminPanel1 .roster-summary{background:var(--soft);padding:10px 14px;border-radius:10px;color:var(--accent-dark);font-weight:600}
+#adminPanel1 .roster-group{border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+#adminPanel1 .roster-group h4{margin:0 0 8px}
+#adminPanel1 .roster-group .actions button{flex:0 1 auto}
 </style>
 </head>
 <body>
@@ -86,10 +101,10 @@ body{background:var(--bg)}main{max-width:1200px;padding-top:20px} .brand{padding
 <input id="rosterFile" type="file" accept=".csv,text/csv">
 <div class="actions"><button id="template">下载模板</button><button id="importRoster">预览并追加导入</button><button id="saveRosterList" class="secondary">保存为常用名单</button></div>
 <p id="rosterMsg" class="status"></p>
-<label for="rosterFilter">搜索姓名或班级</label><input id="rosterFilter" placeholder="搜索名单">
+<div class="roster-group"><h4>人员列表</h4><div id="rosterSummary" class="roster-summary"></div><label for="rosterFilter">搜索姓名、班级或编号</label><input id="rosterFilter" placeholder="搜索名单">
 <select id="rosterStatus"><option value="all">全部</option><option value="present">已签到</option><option value="absent">未签到</option></select>
 <div class="actions"><button id="loadRoster">刷新名单</button><button id="exportAbsent">导出未签到</button></div>
-<div class="actions"><button id="reuseRoster">复用历史名单</button><button id="removeSelected" class="danger">删除选中未签到人员</button></div><div id="rosterList" style="max-height:400px;overflow:auto"></div></div>
+<div class="actions"><button id="reuseRoster">复用历史名单</button><button id="removeSelected" class="danger">删除选中未签到人员</button></div><div id="rosterList" style="max-height:400px;overflow:auto"></div></div></div>
 <div class="card"><h3>名单与历史会议</h3><div class="actions"><button id="loadHistory" class="secondary">刷新会议记录</button></div><p class="muted">每场会议可分别导出全部签到与工作人员补签名单。</p><div id="historyList"></div><p id="historyMsg" class="status"></p></div>
 <p class="muted">管理员操作需要管理员口令。口令仅保存在当前页面内存中，关闭页面后清除。</p>
 </section>
@@ -201,13 +216,24 @@ let roster=[];const selectedRoster=new Map();
 function drawRoster(){
  const q=$('rosterFilter').value.trim().toLowerCase(), f=$('rosterStatus').value;
  const box=$('rosterList');box.replaceChildren();
- const rows=roster.filter(r=>(r.name+' '+r.class).toLowerCase().includes(q)&&(f==='all'||(f==='present')===!!r.created_at));
- for(const r of rows){const el=document.createElement('div');el.className='card';const check=document.createElement('input');check.type='checkbox';check.disabled=!!r.created_at;const key=r.id||JSON.stringify([r.name,r.class]);check.checked=selectedRoster.has(key);check.onchange=()=>{if(check.checked)selectedRoster.set(key,r);else selectedRoster.delete(key);};el.append(check,document.createTextNode(r.name+' · '+(r.class||'未填班级')+(r.member_code?' · 编号 '+r.member_code:'')+' · '+(r.created_at?'已签到':'未签到')));
- const edit=document.createElement('button');edit.className='secondary';edit.textContent='编辑';edit.disabled=!!r.created_at;edit.onclick=async()=>{
- const name=prompt('姓名',r.name);if(name===null)return;const cls=prompt('班级',r.class||'');if(cls===null)return;const code=prompt('人员编号（可留空）',r.member_code||'');if(code===null)return;
- try{await adminApi('roster_edit',{id:r.id,name,class:cls,member_code:code});selectedRoster.clear();await loadRoster();setMsg('rosterMsg','人员资料已更新');}catch(e){setMsg('rosterMsg',e.message);}
- };el.append(edit);box.append(el);}
+ const rows=roster.filter(r=>[r.name,r.class,r.member_code].join(' ').toLowerCase().includes(q)&&(f==='all'||(f==='present')===!!r.created_at));
+ for(const r of rows){
+  const el=document.createElement('div');el.className='card';
+  const check=document.createElement('input');check.type='checkbox';check.disabled=!!r.created_at;
+  const key=r.id||JSON.stringify([r.name,r.class]);check.checked=selectedRoster.has(key);
+  check.setAttribute('aria-label','选择 '+r.name);
+  check.onchange=()=>{if(check.checked)selectedRoster.set(key,r);else selectedRoster.delete(key);};
+  const info=document.createElement('div');info.className='person-info';
+  const name=document.createElement('strong');name.textContent=r.name;
+  const detail=document.createElement('div');detail.className='muted';detail.textContent=(r.class||'未填班级')+(r.member_code?' · 编号 '+r.member_code:'')+' · '+(r.created_at?'已签到':'未签到');
+  info.append(name,detail);el.append(check,info);
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='编辑';edit.disabled=!!r.created_at;edit.onclick=async()=>{
+   const name=prompt('姓名',r.name);if(name===null)return;const cls=prompt('班级',r.class||'');if(cls===null)return;const code=prompt('人员编号（可留空）',r.member_code||'');if(code===null)return;
+   try{await adminApi('roster_edit',{id:r.id,name,class:cls,member_code:code});selectedRoster.clear();await loadRoster();setMsg('rosterMsg','人员资料已更新');}catch(e){setMsg('rosterMsg',e.message);}
+  };el.append(edit);box.append(el);
+ }
  if(!rows.length)box.textContent='暂无匹配人员';
+ $('rosterSummary').textContent='名单 '+roster.length+' 人 · 已签到 '+roster.filter(x=>x.created_at).length+' 人 · 未签到 '+roster.filter(x=>!x.created_at).length+' 人 · 当前显示 '+rows.length+' 人';
 }
 async function loadRoster(){
  try{const r=await adminApi('roster_list');roster=r.roster||[];drawRoster();setMsg('rosterMsg','名单 '+roster.length+' 人，已签到 '+roster.filter(x=>x.created_at).length+' 人');}
@@ -306,9 +332,9 @@ if(view==='sign'){
         const file=$('initialRoster').files[0];if(!file&&$('attendanceMode').value==='roster')throw Error('请先选择参会名单 CSV 文件');
         if(file){const lines=parseCSV(await file.text());const header=(lines.shift()||[]).map(x=>x.trim());const ni=header.indexOf('姓名'),ci=header.indexOf('班级'),mi=header.indexOf('人员编号');if(ni<0||ci<0)throw Error('名单表头须包含姓名、班级');roster=lines.map(row=>({name:(row[ni]||'').trim(),class:(row[ci]||'').trim(),member_code:mi>=0?(row[mi]||'').trim():''}));}
       }else if(source==='library'){
-        const id=$('initialRosterLibrary').value;if(!id)throw Error('请选择常用名单');const d=await adminApi('list_detail',{list_id:id});roster=d.rows||[];
+        const id=$('initialRosterLibrary').value;if(!id)throw Error('请选择常用名单');const d=await adminApi('list_detail',{list_id:id});roster=(d.rows||[]).map(x=>({name:x.name??'',class:x.class??'',member_code:x.member_code??''}));
       }else if(source==='history'){
-        const id=$('initialRosterHistory').value;if(!id)throw Error('请选择历史会议');const d=await adminApi('history_roster',{meeting_id:id});roster=d.roster||[];
+        const id=$('initialRosterHistory').value;if(!id)throw Error('请选择历史会议');const d=await adminApi('history_roster',{meeting_id:id});roster=(d.roster||[]).map(x=>({name:x.name??'',class:x.class??'',member_code:x.member_code??''}));
       }else if(source==='manual'){
         roster=$('initialRosterManual').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split(/[，,\t]/);return {name:(p[0]||'').trim(),class:(p[1]||'').trim(),member_code:(p[2]||'').trim()};});
       }
